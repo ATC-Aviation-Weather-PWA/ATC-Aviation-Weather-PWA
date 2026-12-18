@@ -1,5 +1,5 @@
 /* Service Worker — offline shell cache for ATC Aviation Weather PWA */
-const CACHE = "atc-weather-v5";
+const CACHE = "atc-weather-v6";
 const ASSETS = [
   "./",
   "./index.html",
