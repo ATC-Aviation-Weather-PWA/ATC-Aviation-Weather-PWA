@@ -944,6 +944,11 @@ function applySimbriefToFpl(ofp) {
   // stash callsign for FPL text
   lastSimbriefOfp = ofp;
   lastSimbriefOfp._callsign = callsign || acft;
+  // fuel from OFP
+  const fuel = sbVal(ofp, "fuel.enroute_burn") || sbVal(ofp, "fuel.plan_ramp") || sbVal(ofp, "fuel.trip");
+  if (fuel && $("#fpl-fuel-trip")) $("#fpl-fuel-trip").value = String(fuel).replace(/[^0-9.]/g,"");
+  renderNavlogFromOfp(ofp);
+  calcFuelPlan();
 }
 
 async function onSimbriefFetch() {
@@ -983,6 +988,317 @@ function onSimbriefApply() {
   });
 }
 
+
+
+/* ========== Feature pack 10 ========== */
+let radarLayer = null;
+let radarOn = false;
+let lastRuleByIcao = LS.get("atc_last_rule", {});
+
+function formatHHMM(mins) {
+  mins = ((mins % (24*60)) + (24*60)) % (24*60);
+  return String(Math.floor(mins/60)).padStart(2,"0") + String(mins%60).padStart(2,"0");
+}
+function parseHHMM(s) {
+  s = String(s||"").replace(/\D/g,"").padStart(4,"0").slice(-4);
+  return parseInt(s.slice(0,2),10)*60 + parseInt(s.slice(2,4),10);
+}
+
+function updateSlotTimes() {
+  const ctot = $("#fpl-ctot")?.value?.trim();
+  const taxi = parseInt($("#fpl-taxi")?.value || "15", 10) || 15;
+  const el = $("#fpl-slot-times");
+  if (!el) return;
+  if (!ctot || ctot.length < 4) { el.textContent = "TOBT / TSAT / TTOT — (CTOT وارد کنید)"; return; }
+  const c = parseHHMM(ctot);
+  // Educational approximation: TTOT ≈ CTOT, TSAT ≈ CTOT - taxi, TOBT ≈ TSAT - 5
+  const ttot = c;
+  const tsat = c - taxi;
+  const tobt = tsat - 5;
+  el.textContent = `TOBT ${formatHHMM(tobt)} · TSAT ${formatHHMM(tsat)} · TTOT ${formatHHMM(ttot)} (آموزشی)`;
+}
+
+function calcFuelPlan() {
+  const trip = parseFloat($("#fpl-fuel-trip")?.value || "");
+  const contPct = parseFloat($("#fpl-fuel-cont")?.value || "5") || 5;
+  const frMin = parseFloat($("#fpl-fuel-fr")?.value || "30") || 30;
+  const el = $("#fpl-fuel-result");
+  if (!el) return;
+  if (!trip || isNaN(trip)) {
+    el.textContent = "سوخت Trip را دستی وارد کنید یا از SimBrief بگیرید.";
+    return;
+  }
+  // rough burn rate for FR: assume trip covers EET; FR ≈ (trip/eetMin)*frMin
+  let eetMin = parseEetMinutes($("#fpl-eet")?.value || "0130") || 90;
+  const burnPerMin = trip / Math.max(eetMin, 1);
+  const contingency = trip * (contPct/100);
+  const finalRes = burnPerMin * frMin;
+  // alternate fuel rough 30% of trip or min
+  const altnFuel = Math.max(trip * 0.25, burnPerMin * 30);
+  const taxi = burnPerMin * (parseInt($("#fpl-taxi")?.value||"15",10)||15) * 0.4;
+  const total = trip + contingency + altnFuel + finalRes + taxi;
+  el.innerHTML = `<strong>Fuel plan (ساده/آموزشی)</strong><br>
+    Trip: ${trip.toFixed(0)} · Cont ${contPct}%: ${contingency.toFixed(0)} · ALTN≈ ${altnFuel.toFixed(0)} · FR(${frMin}m): ${finalRes.toFixed(0)} · Taxi≈ ${taxi.toFixed(0)}<br>
+    <span class="fw-bold">TOTAL BLOCK ≈ ${total.toFixed(0)}</span> <span class="text-muted">(واحد همان Trip)</span>`;
+}
+
+function renderNavlogFromOfp(ofp) {
+  const box = $("#fpl-navlog");
+  if (!box) return;
+  if (!ofp) { box.innerHTML = ""; return; }
+  let fixes = ofp.navlog?.fix || ofp.navlog || [];
+  if (!Array.isArray(fixes)) fixes = [];
+  if (!fixes.length) {
+    box.innerHTML = `<div class="alert alert-secondary small mb-0">Navlog در OFP نبود یا خالی است.</div>`;
+    return;
+  }
+  const rows = fixes.slice(0, 40).map((f, i) => {
+    const ident = f.ident || f.name || f.fix_ident || ("WPT"+(i+1));
+    const fl = f.altitude_feet || f.altitude || f.flightlevel || "—";
+    const wind = (f.wind_dir != null ? f.wind_dir : (f.wind_direction||"—")) + "/" + (f.wind_spd != null ? f.wind_spd : (f.wind_speed||"—"));
+    const fuel = f.fuel_plan_onboard || f.fuel_onboard || f.fuel || "—";
+    const time = f.time_total || f.ete || f.time_leg || "—";
+    const leg = f.distance || f.leg_distance || f.dtg || "";
+    return `<tr><td>${i+1}</td><td>${ident}</td><td>${fl}</td><td>${wind}</td><td>${leg}</td><td>${time}</td><td>${fuel}</td></tr>`;
+  }).join("");
+  box.innerHTML = `<h6 class="label-sm">NAVLOG (SimBrief)</h6>
+    <div class="table-responsive"><table class="table table-sm table-striped"><thead><tr>
+      <th>#</th><th>FIX</th><th>ALT/FL</th><th>WIND</th><th>DIST</th><th>TIME</th><th>FUEL</th>
+    </tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function openSimbriefDispatch() {
+  const dep = ($("#fpl-dep")?.value || state.icao || "OIII").toUpperCase();
+  const arr = ($("#fpl-arr")?.value || "OIMM").toUpperCase();
+  const acft = ($("#fpl-acft")?.value || "A320").toUpperCase();
+  // Public dispatch URL with query params (SimBrief accepts orig/dest)
+  const url = `https://www.simbrief.com/system/dispatch.php?orig=${encodeURIComponent(dep)}&dest=${encodeURIComponent(arr)}&type=${encodeURIComponent(acft)}`;
+  window.open(url, "_blank", "noopener");
+}
+
+async function suggestSmartAltn() {
+  const dep = ($("#fpl-dep")?.value || "").toUpperCase();
+  const arr = ($("#fpl-arr")?.value || "").toUpperCase();
+  const arrAp = AIRPORTS[arr];
+  if (!arrAp) { alert("مقصد باید از لیست شناخته‌شده باشد"); return; }
+  const candidates = Object.values(AIRPORTS).filter(a => a.icao !== arr && a.icao !== dep && a.type === (arrAp.type || "domestic"));
+  const scored = [];
+  for (const a of candidates) {
+    const nm = haversineNm(arrAp.lat, arrAp.lon, a.lat, a.lon);
+    if (nm < 40 || nm > 350) continue;
+    scored.push({ a, nm });
+  }
+  scored.sort((x,y) => x.nm - y.nm);
+  const top = scored.slice(0, 6);
+  if (!top.length) { alert("جایگزین مناسبی یافت نشد"); return; }
+  // fetch wx in parallel
+  const wx = await Promise.all(top.map(t => fetchMetar(t.a.icao)));
+  const ranked = top.map((t, i) => {
+    const m = wx[i];
+    const raw = m ? (m.rawOb || "") : "";
+    const rule = flightRuleFromMetar(raw, m);
+    const g = goNoGo(m, raw);
+    let score = t.nm;
+    if (rule.code === "VFR") score -= 30;
+    if (rule.code === "MVFR") score -= 10;
+    if (rule.code === "IFR") score += 40;
+    if (rule.code === "LIFR") score += 80;
+    if (g.level === "NOGO") score += 100;
+    return { ...t, rule, g, score, raw };
+  }).sort((x,y) => x.score - y.score);
+  const best = ranked[0];
+  const second = ranked[1];
+  if ($("#fpl-altn1") && best) $("#fpl-altn1").value = best.a.icao;
+  if ($("#fpl-altn2") && second) $("#fpl-altn2").value = second.a.icao;
+  const lines = ranked.slice(0,4).map(r => `${r.a.icao} ${Math.round(r.nm)}NM ${r.rule.code} ${r.g.label}`).join(" · ");
+  alert("پیشنهاد ALTN:\n" + lines + "\n\nALTN1/2 پر شد.");
+}
+
+function getDrafts() { return LS.get("atc_fpl_drafts", {}); }
+function refreshDraftList() {
+  const sel = $("#fpl-draft-list");
+  if (!sel) return;
+  const drafts = getDrafts();
+  const names = Object.keys(drafts);
+  sel.innerHTML = `<option value="">پیش‌نویس‌ها (${names.length})...</option>` + names.map(n => `<option value="${n}">${n}</option>`).join("");
+}
+function saveDraft() {
+  const name = ($("#fpl-draft-name")?.value || "").trim() || `draft-${Date.now()}`;
+  const data = {
+    ftype: $("#fpl-type")?.value, rules: $("#fpl-rules")?.value, acft: $("#fpl-acft")?.value, wake: $("#fpl-wake")?.value,
+    dep: $("#fpl-dep")?.value, arr: $("#fpl-arr")?.value, altn1: $("#fpl-altn1")?.value, altn2: $("#fpl-altn2")?.value,
+    eobt: $("#fpl-eobt")?.value, speed: $("#fpl-speed")?.value, level: $("#fpl-level")?.value, eet: $("#fpl-eet")?.value,
+    route: $("#fpl-route")?.value, other: $("#fpl-other")?.value,
+    fuelTrip: $("#fpl-fuel-trip")?.value, cont: $("#fpl-fuel-cont")?.value, fr: $("#fpl-fuel-fr")?.value,
+    ctot: $("#fpl-ctot")?.value, taxi: $("#fpl-taxi")?.value,
+    output: $("#fpl-output")?.textContent || ""
+  };
+  const all = getDrafts();
+  all[name] = data;
+  LS.set("atc_fpl_drafts", all);
+  if ($("#fpl-draft-name")) $("#fpl-draft-name").value = name;
+  refreshDraftList();
+  alert("ذخیره شد: " + name);
+}
+function loadDraft() {
+  const name = $("#fpl-draft-list")?.value;
+  if (!name) return;
+  const d = getDrafts()[name];
+  if (!d) return;
+  const map = {
+    "fpl-type": d.ftype, "fpl-rules": d.rules, "fpl-acft": d.acft, "fpl-wake": d.wake,
+    "fpl-dep": d.dep, "fpl-arr": d.arr, "fpl-altn1": d.altn1, "fpl-altn2": d.altn2,
+    "fpl-eobt": d.eobt, "fpl-speed": d.speed, "fpl-level": d.level, "fpl-eet": d.eet,
+    "fpl-route": d.route, "fpl-other": d.other, "fpl-fuel-trip": d.fuelTrip,
+    "fpl-fuel-cont": d.cont, "fpl-fuel-fr": d.fr, "fpl-ctot": d.ctot, "fpl-taxi": d.taxi
+  };
+  Object.entries(map).forEach(([id,v]) => { if (v != null && $(`#${id}`)) $(`#${id}`).value = v; });
+  if (d.output && $("#fpl-output")) $("#fpl-output").textContent = d.output;
+  updateSlotTimes(); calcFuelPlan();
+}
+function deleteDraft() {
+  const name = $("#fpl-draft-list")?.value;
+  if (!name) return;
+  const all = getDrafts();
+  delete all[name];
+  LS.set("atc_fpl_drafts", all);
+  refreshDraftList();
+}
+
+function downloadText(filename, text) {
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+function exportPln() {
+  const dep = ($("#fpl-dep")?.value||"OIII").toUpperCase();
+  const arr = ($("#fpl-arr")?.value||"OIMM").toUpperCase();
+  const route = ($("#fpl-route")?.value||"DCT").toUpperCase();
+  const a = AIRPORTS[dep] || { lat: 0, lon: 0, nameEn: dep };
+  const b = AIRPORTS[arr] || { lat: 0, lon: 0, nameEn: arr };
+  // Minimal MSFS PLN-like
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<SimBase.Document Type="AceXML" version="1,0">
+  <FlightPlan.FlightPlan>
+    <Title>${dep} to ${arr}</Title>
+    <FPType>IFR</FPType>
+    <RouteType>Direct</RouteType>
+    <CruisingAlt>${($("#fpl-level")?.value||"F360").replace(/\D/g,"")+"00"}</CruisingAlt>
+    <DepartureID>${dep}</DepartureID>
+    <DestinationID>${arr}</DestinationID>
+    <Descr>${route}</Descr>
+    <AppVersion><AppVersionMajor>11</AppVersionMajor></AppVersion>
+    <ATCWaypoint id="${dep}"><ATCWaypointType>Airport</ATCWaypointType><WorldPosition>${a.lat},${a.lon},+000000.00</WorldPosition></ATCWaypoint>
+    <ATCWaypoint id="${arr}"><ATCWaypointType>Airport</ATCWaypointType><WorldPosition>${b.lat},${b.lon},+000000.00</WorldPosition></ATCWaypoint>
+  </FlightPlan.FlightPlan>
+</SimBase.Document>`;
+  downloadText(`${dep}${arr}.pln`, xml);
+}
+
+function exportFms() {
+  const dep = ($("#fpl-dep")?.value||"OIII").toUpperCase();
+  const arr = ($("#fpl-arr")?.value||"OIMM").toUpperCase();
+  const a = AIRPORTS[dep] || { lat: 0, lon: 0 };
+  const b = AIRPORTS[arr] || { lat: 0, lon: 0 };
+  const fl = ($("#fpl-level")?.value||"F360").replace(/\D/g,"") || "360";
+  const lines = [
+    "I",
+    "3 version",
+    "1",
+    "2",
+    `1 ${dep} ADEP ${a.lat.toFixed(6)} ${a.lon.toFixed(6)}`,
+    `1 ${arr} ADES ${b.lat.toFixed(6)} ${b.lon.toFixed(6)} ${fl}`
+  ];
+  downloadText(`${dep}${arr}.fms`, lines.join("\n"));
+}
+
+function exportFgfp() {
+  const dep = ($("#fpl-dep")?.value||"OIII").toUpperCase();
+  const arr = ($("#fpl-arr")?.value||"OIMM").toUpperCase();
+  const route = ($("#fpl-route")?.value||"DCT").toUpperCase();
+  const text = `# FlightGear flightplan\n${dep}\n${route}\n${arr}\n`;
+  downloadText(`${dep}${arr}.fgfp`, text);
+}
+
+async function loadNotams() {
+  const box = $("#notam-list");
+  if (!box) return;
+  const icao = state.icao;
+  box.innerHTML = "در حال بررسی منابع NOTAM...";
+  const link = $("#notam-faa-link");
+  if (link) link.href = `https://notams.aim.faa.gov/notamSearch/nsapp.html#/search?designators=${icao}`;
+  // Try aviationweather G-AIRMET / not really full NOTAM; provide practical links + any cache
+  try {
+    // Some deployments expose notam via AWC - often blocked; show guidance
+    box.innerHTML = `
+      <div class="alert alert-info">
+        <strong>${icao}</strong> — API عمومی پایدار NOTAM برای مرورگر محدود است.
+        <ul class="mb-0 mt-2">
+          <li>برای ایران: منابع رسمی شرکت فرودگاه‌ها / AIS</li>
+          <li>بین‌المللی: FAA DINS / Eurocontrol NOP</li>
+          <li>از لینک‌های زیر برای جستجوی ${icao} استفاده کنید</li>
+        </ul>
+      </div>
+      <div class="info-tile small">
+        این پنل برای اتصال بعدی به منبع رسمی آماده است. فعلاً لینک مستقیم جستجو ارائه می‌شود.
+      </div>`;
+  } catch {
+    box.textContent = "NOTAM در دسترس نیست";
+  }
+}
+
+async function toggleRadar() {
+  if (typeof L === "undefined" || !state.map) { alert("ابتدا پنل MAP را باز کنید"); return; }
+  const st = $("#radar-status");
+  if (radarOn && radarLayer) {
+    state.map.removeLayer(radarLayer);
+    radarLayer = null; radarOn = false;
+    if (st) st.textContent = "خاموش";
+    return;
+  }
+  try {
+    if (st) st.textContent = "بارگذاری...";
+    const frames = await (await fetch("https://api.rainviewer.com/public/weather-maps.json")).json();
+    const host = frames.host;
+    const path = frames.radar?.past?.slice(-1)[0]?.path || frames.radar?.nowcast?.[0]?.path;
+    if (!path) throw new Error("frame نیست");
+    const url = host + path + "/256/{z}/{x}/{y}/2/1_1.png";
+    radarLayer = L.tileLayer(url, { opacity: 0.6, zIndex: 10 });
+    radarLayer.addTo(state.map);
+    radarOn = true;
+    if (st) st.textContent = "روشن";
+  } catch (e) {
+    if (st) st.textContent = "خطا رادار";
+    alert("رادار RainViewer در دسترس نیست: " + (e.message||e));
+  }
+}
+
+function showSpeciToast(msg) {
+  const el = $("#speci-toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.remove("d-none");
+  setTimeout(() => el.classList.add("d-none"), 8000);
+}
+
+function checkSpeciAlert(icao, rule) {
+  const prev = lastRuleByIcao[icao];
+  lastRuleByIcao[icao] = rule.code;
+  LS.set("atc_last_rule", lastRuleByIcao);
+  const rank = { VFR: 0, MVFR: 1, IFR: 2, LIFR: 3 };
+  if (prev && rank[rule.code] != null && rank[prev] != null && rank[rule.code] > rank[prev]) {
+    showSpeciToast(`⚠ SPECI/تغییر: ${icao} از ${prev} به ${rule.code}`);
+    if (state.notifyEnabled && Notification.permission === "granted") {
+      new Notification(`ATC ${icao}`, { body: `${prev} → ${rule.code}`, icon: "./icon-192.png" });
+    }
+  }
+}
+
+
 function showPanel(name) {
   $all(".panel").forEach(p => p.classList.add("d-none"));
   $all(".nav-item").forEach(n => n.classList.remove("active"));
@@ -1016,10 +1332,15 @@ function showPanel(name) {
   if (name === "print") buildPrint();
   if (name === "fpl") {
     loadFplDraft();
+    refreshDraftList();
+    updateSlotTimes();
+    calcFuelPlan();
     const u = LS.get("atc_sb_user", {});
     if ($("#sb-username") && u.username) $("#sb-username").value = u.username;
     if ($("#sb-userid") && u.userid) $("#sb-userid").value = u.userid;
+    if (lastSimbriefOfp) renderNavlogFromOfp(lastSimbriefOfp);
   }
+  if (name === "notam") loadNotams();
 }
 
 function maybeNotify(rule, ap) {
@@ -1085,6 +1406,21 @@ function bindEvents() {
   $("#board-filter")?.addEventListener("change", loadBoard);
   $("#btn-print")?.addEventListener("click", () => { buildPrint(); window.print(); });
   $("#btn-sb-fetch")?.addEventListener("click", onSimbriefFetch);
+  $("#btn-sb-open")?.addEventListener("click", openSimbriefDispatch);
+  $("#btn-fpl-altn")?.addEventListener("click", suggestSmartAltn);
+  $("#btn-fpl-save")?.addEventListener("click", saveDraft);
+  $("#btn-fpl-load")?.addEventListener("click", loadDraft);
+  $("#btn-fpl-del")?.addEventListener("click", deleteDraft);
+  $("#btn-exp-pln")?.addEventListener("click", exportPln);
+  $("#btn-exp-fms")?.addEventListener("click", exportFms);
+  $("#btn-exp-fgfp")?.addEventListener("click", exportFgfp);
+  $("#btn-radar-toggle")?.addEventListener("click", toggleRadar);
+  $("#fpl-ctot")?.addEventListener("input", updateSlotTimes);
+  $("#fpl-taxi")?.addEventListener("input", updateSlotTimes);
+  $("#fpl-fuel-trip")?.addEventListener("input", calcFuelPlan);
+  $("#fpl-fuel-cont")?.addEventListener("input", calcFuelPlan);
+  $("#fpl-fuel-fr")?.addEventListener("input", calcFuelPlan);
+  $("#fpl-eet")?.addEventListener("input", calcFuelPlan);
   $("#btn-sb-apply")?.addEventListener("click", onSimbriefApply);
   $("#btn-fpl-build")?.addEventListener("click", () => buildFlightPlan(true));
   $("#btn-fpl-wx")?.addEventListener("click", () => buildFlightPlan(true));

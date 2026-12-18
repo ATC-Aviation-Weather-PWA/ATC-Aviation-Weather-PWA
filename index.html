@@ -141,6 +141,7 @@
       <div class="col-6 col-md-4"><button class="feature-card card w-100" data-panel="board"><div class="card-body py-3"><div class="d-flex align-items-center gap-2"><i class="bi bi-grid-3x3-gap feature-icon"></i><div><div class="fw-bold">BOARD</div><div class="small text-muted">ATC Shift</div></div></div></div></button></div>
       <div class="col-6 col-md-4"><button class="feature-card card w-100" data-panel="snowtam"><div class="card-body py-3"><div class="d-flex align-items-center gap-2"><i class="bi bi-snow feature-icon"></i><div><div class="fw-bold">SNOWTAM</div><div class="small text-muted">RCR / RWYCC</div></div></div></div></button></div>
       <div class="col-6 col-md-4"><button class="feature-card card w-100" data-panel="trend"><div class="card-body py-3"><div class="d-flex align-items-center gap-2"><i class="bi bi-graph-up feature-icon"></i><div><div class="fw-bold">TREND</div><div class="small text-muted">Open-Meteo</div></div></div></div></button></div>
+      <div class="col-6 col-md-4"><button class="feature-card card w-100" data-panel="notam"><div class="card-body py-3"><div class="d-flex align-items-center gap-2"><i class="bi bi-file-earmark-text feature-icon"></i><div><div class="fw-bold">NOTAM</div><div class="small text-muted">Airport summary</div></div></div></div></button></div>
       <div class="col-6 col-md-4"><button class="feature-card card w-100" data-panel="print"><div class="card-body py-3"><div class="d-flex align-items-center gap-2"><i class="bi bi-printer feature-icon"></i><div><div class="fw-bold">PRINT</div><div class="small text-muted">Briefing PDF</div></div></div></div></button></div>
     </div>
 
@@ -216,8 +217,12 @@
     <section class="panel d-none" id="panel-map">
       <div class="card mb-3"><div class="card-body">
         <div class="d-flex justify-content-between mb-3"><h5>MAP</h5><button class="btn btn-sm btn-outline-secondary btn-back">بازگشت</button></div>
+        <div class="d-flex flex-wrap gap-2 mb-2">
+          <button class="btn btn-sm btn-outline-primary" id="btn-radar-toggle">لایه رادار RainViewer</button>
+          <span class="small text-muted align-self-center" id="radar-status">خاموش</span>
+        </div>
         <div id="map" style="height:380px;border-radius:12px;"></div>
-        <p class="small text-muted mt-2">Leaflet + OpenStreetMap</p>
+        <p class="small text-muted mt-2">Leaflet + OSM · رادار: RainViewer</p>
       </div></div>
     </section>
 
@@ -360,20 +365,76 @@
           <input class="form-control form-control-sm" id="fpl-other" value="PBN/A1B1 DOF/" placeholder="PBN/ ... DOF/..." />
         </div>
 
+        <div class="row g-2 mb-3">
+          <div class="col-md-4">
+            <label class="form-label small mb-1">سوخت Trip (kg/lb)</label>
+            <input class="form-control form-control-sm" id="fpl-fuel-trip" type="number" placeholder="خودکار از SimBrief یا دستی" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small mb-1">Contingency %</label>
+            <input class="form-control form-control-sm" id="fpl-fuel-cont" type="number" value="5" min="0" max="20" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small mb-1">Final Reserve (min)</label>
+            <input class="form-control form-control-sm" id="fpl-fuel-fr" type="number" value="30" min="15" max="60" />
+          </div>
+        </div>
+        <div id="fpl-fuel-result" class="info-tile mb-3 small">سوخت: پس از ساخت/دریافت OFP محاسبه می‌شود</div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-6 col-md-3">
+            <label class="form-label small mb-1">CTOT (UTC HHMM)</label>
+            <input class="form-control form-control-sm" id="fpl-ctot" placeholder="مثلاً 1230" maxlength="4" />
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small mb-1">Taxi (min)</label>
+            <input class="form-control form-control-sm" id="fpl-taxi" type="number" value="15" min="5" max="45" />
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small mb-1">زمان‌بندی آموزشی</label>
+            <div class="form-control form-control-sm bg-light" id="fpl-slot-times" style="height:auto;min-height:31px">TOBT / TSAT / TTOT —</div>
+          </div>
+        </div>
+
         <div class="d-flex flex-wrap gap-2 mb-3">
           <button class="btn btn-primary btn-sm" id="btn-fpl-build"><i class="bi bi-magic"></i> ساخت FPL + هواشناسی</button>
-          <button class="btn btn-outline-primary btn-sm" id="btn-fpl-wx"><i class="bi bi-cloud"></i> فقط هواشناسی مسیر</button>
-          <button class="btn btn-outline-secondary btn-sm" id="btn-fpl-copy"><i class="bi bi-clipboard"></i> کپی متن</button>
+          <button class="btn btn-outline-primary btn-sm" id="btn-fpl-wx"><i class="bi bi-cloud"></i> هواشناسی مسیر</button>
+          <button class="btn btn-outline-success btn-sm" id="btn-fpl-altn"><i class="bi bi-compass"></i> ALTN هوشمند</button>
+          <button class="btn btn-outline-info btn-sm" id="btn-sb-open"><i class="bi bi-box-arrow-up-right"></i> باز کردن SimBrief</button>
+          <button class="btn btn-outline-secondary btn-sm" id="btn-fpl-copy"><i class="bi bi-clipboard"></i> کپی</button>
           <button class="btn btn-outline-secondary btn-sm" id="btn-fpl-print"><i class="bi bi-printer"></i> چاپ</button>
         </div>
 
+        <div class="row g-2 mb-3">
+          <div class="col-md-4">
+            <label class="form-label small mb-1">نام پیش‌نویس</label>
+            <input class="form-control form-control-sm" id="fpl-draft-name" placeholder="مثلاً IKA-MHD صبح" />
+          </div>
+          <div class="col-md-8 d-flex flex-wrap gap-2 align-items-end">
+            <button class="btn btn-sm btn-success" id="btn-fpl-save"><i class="bi bi-save"></i> ذخیره پیش‌نویس</button>
+            <select class="form-select form-select-sm" id="fpl-draft-list" style="max-width:220px"><option value="">پیش‌نویس‌ها...</option></select>
+            <button class="btn btn-sm btn-outline-primary" id="btn-fpl-load">بارگذاری</button>
+            <button class="btn btn-sm btn-outline-danger" id="btn-fpl-del">حذف</button>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small mb-1">Export سیمولاتور</label>
+          <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-sm btn-outline-dark" id="btn-exp-pln">.pln (MSFS)</button>
+            <button class="btn btn-sm btn-outline-dark" id="btn-exp-fms">.fms (X-Plane)</button>
+            <button class="btn btn-sm btn-outline-dark" id="btn-exp-fgfp">.fgfp (FlightGear)</button>
+          </div>
+        </div>
+
         <div id="fpl-wx-summary" class="mb-3"></div>
+        <div id="fpl-navlog" class="mb-3"></div>
 
         <h6 class="label-sm">ICAO FPL TEXT</h6>
         <pre class="raw-text raw-metar-box" id="fpl-output" style="min-height:120px">—</pre>
 
         <div class="alert alert-secondary small mt-3 mb-0">
-          این ابزار صرفاً کمک برنامه‌ریزی است. ارسال FPL رسمی باید از طریق واحد ATS / نرم‌افزار تأییدشده انجام شود.
+          این ابزار صرفاً کمک برنامه‌ریزی / شبیه‌سازی است. ارسال FPL رسمی فقط از ATS / نرم‌افزار تأییدشده.
         </div>
       </div></div>
     </section>
@@ -426,6 +487,19 @@
       </div></div>
     </section>
 
+    
+    <section class="panel d-none" id="panel-notam">
+      <div class="card mb-3"><div class="card-body">
+        <div class="d-flex justify-content-between mb-3"><h5>NOTAM (خلاصه)</h5><button class="btn btn-sm btn-outline-secondary btn-back">بازگشت</button></div>
+        <p class="small text-muted">منابع آزاد محدودند. در صورت در دسترس بودن از AviationWeather / لینک‌های رسمی استفاده می‌شود.</p>
+        <div id="notam-list">—</div>
+        <div class="mt-3 small">
+          <a id="notam-faa-link" href="#" target="_blank" rel="noopener">FAA NOTAM Search</a> ·
+          <a href="https://www.notams.faa.gov/dinsQueryWeb/" target="_blank" rel="noopener">DINS</a>
+        </div>
+      </div></div>
+    </section>
+
     <section class="panel d-none" id="panel-print">
       <div class="card mb-3"><div class="card-body">
         <div class="d-flex justify-content-between mb-3"><h5>PRINT BRIEFING</h5><button class="btn btn-sm btn-outline-secondary btn-back">بازگشت</button></div>
@@ -439,6 +513,8 @@
     </div>
   </main>
 
+  
+  <div id="speci-toast" class="speci-toast d-none" role="alert"></div>
   <nav class="bottom-nav">
     <button class="nav-item" data-panel="sigmet"><i class="bi bi-exclamation-triangle"></i><span>SIG</span></button>
     <button class="nav-item" data-panel="map"><i class="bi bi-map"></i><span>MAP</span></button>
