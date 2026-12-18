@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#026AA7" />
+  <meta name="description" content="سامانه هواشناسی عملیاتی مراقبت پرواز — METAR، TAF، باد فوقانی، ابر و وضعیت باند" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ATC Aviation Weather</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="style.css" rel="stylesheet" />
+</head>
+<body>
+  <!-- Header -->
+  <header class="app-header">
+    <div class="container-fluid d-flex align-items-center justify-content-between py-2 px-3">
+      <div class="d-flex align-items-center gap-2">
+        <img src="icon-192.png" alt="ATC" class="header-logo" width="36" height="36" />
+        <div>
+          <div class="header-title">ATC Aviation Weather</div>
+          <div class="header-sub" id="header-sub">—</div>
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge bg-light text-dark" id="airport-badge">—</span>
+        <button class="btn btn-sm btn-outline-light" id="btn-refresh" title="بروزرسانی">
+          <i class="bi bi-arrow-clockwise"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container-fluid py-3 px-2 px-md-3" id="main-content">
+    <!-- Search Card -->
+    <section class="card search-card mb-3">
+      <div class="card-body">
+        <h6 class="card-title mb-3">
+          <i class="bi bi-search"></i> جستجو و انتخاب فرودگاه‌ها
+        </h6>
+        <div class="btn-group btn-group-sm w-100 mb-2" role="group">
+          <button type="button" class="btn btn-primary filter-btn active" data-filter="domestic">فرودگاه‌های داخلی</button>
+          <button type="button" class="btn btn-outline-primary filter-btn" data-filter="foreign">فرودگاه‌های خارجی</button>
+          <button type="button" class="btn btn-outline-primary filter-btn" data-filter="all">کلیه فرودگاه‌های جهان</button>
+        </div>
+        <div class="input-group mb-2">
+          <input type="text" class="form-control" id="search-input" placeholder="کد ۴ حرفی یا نام فرودگاه..." autocomplete="off" />
+          <button class="btn btn-warning" type="button" id="btn-search">
+            <i class="bi bi-search"></i> جستجو
+          </button>
+        </div>
+        <div class="quick-airports d-flex flex-wrap gap-1" id="quick-airports"></div>
+      </div>
+    </section>
+
+    <!-- Airport Summary -->
+    <section class="card airport-card mb-3" id="airport-summary">
+      <div class="card-body">
+        <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2">
+          <div>
+            <h4 class="mb-0">
+              <span id="icao-display">OIIE</span>
+              <span class="badge bg-secondary ms-1" id="iata-display">IKA</span>
+              <span class="badge bg-success ms-1" id="type-display">داخلی</span>
+            </h4>
+            <div class="text-muted small" id="airport-name">فرودگاه بین‌المللی امام خمینی</div>
+            <div class="text-muted small" id="airport-meta">Tehran Imam Khomeini Intl • تهران، ایران • FIR OIIX • Elev: 3305 FT</div>
+          </div>
+          <span class="flight-rule badge" id="flight-rule">—</span>
+        </div>
+
+        <div class="raw-metar-box mb-2">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="label-sm">RAW METAR REPORT</span>
+            <span class="badge bg-success" id="metar-rule-badge">—</span>
+          </div>
+          <pre class="raw-text mb-0" id="raw-metar">در حال بارگذاری...</pre>
+        </div>
+
+        <div class="live-box mb-2" id="live-box">
+          <div class="small text-muted mb-1">وضعیت لحظه‌ای (Open-Meteo / AviationWeather)</div>
+          <div class="d-flex flex-wrap gap-3" id="live-stats">
+            <span>Wind: —</span>
+            <span>Temp/Dew: —</span>
+            <span>QNH: —</span>
+            <span>Vis: —</span>
+          </div>
+        </div>
+
+        <div class="phenomena-box">
+          <div class="small text-muted mb-1">پدیده‌های جوی و تفسیر هواشناسی:</div>
+          <div id="phenomena-text">—</div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between small text-muted mt-2">
+          <span id="obs-time">Obs: —</span>
+          <span id="sync-time">Live Sync: —</span>
+          <a href="#" id="link-decoded" class="text-decoration-none">View Full Decoded Weather →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Feature Cards Grid -->
+    <div class="row g-2 mb-3" id="feature-cards">
+      <div class="col-6 col-md-4">
+        <button class="feature-card card w-100 text-start" data-panel="metar">
+          <div class="card-body py-3">
+            <div class="d-flex align-items-center gap-2">
+              <i class="bi bi-cloud-sun feature-icon"></i>
+              <div>
+                <div class="fw-bold">RAW METAR</div>
+                <div class="small text-muted">Current Observation</div>
+              </div>
+              <span class="status-dot ms-auto" id="dot-metar"></span>
+            </div>
+          </div>
+        </button>
+      </div>
+      <div class="col-6 col-md-4">
+        <button class="feature-card card w-100 text-start" data-panel="taf">
+          <div class="card-body py-3">
+            <div class="d-flex align-items-center gap-2">
+              <i class="bi bi-clock-history feature-icon"></i>
+              <div>
+                <div class="fw-bold">RAW TAF</div>
+                <div class="small text-muted">تفسیر کامل فارسی</div>
+              </div>
+              <span class="status-dot ms-auto" id="dot-taf"></span>
+            </div>
+          </div>
+        </button>
+      </div>
+      <div class="col-6 col-md-4">
+        <button class="feature-card card w-100 text-start" data-panel="wind">
+          <div class="card-body py-3">
+            <div class="d-flex align-items-center gap-2">
+              <i class="bi bi-wind feature-icon"></i>
+              <div>
+                <div class="fw-bold">WIND ALOFT</div>
+                <div class="small text-muted">باد و دمای سطوح فوقانی</div>
+              </div>
+            </div>
+          </div>
+        </button>
+      </div>
+      <div class="col-6 col-md-4">
+        <button class="feature-card card w-100 text-start" data-panel="cloud">
+          <div class="card-body py-3">
+            <div class="d-flex align-items-center gap-2">
+              <i class="bi bi-clouds feature-icon"></i>
+              <div>
+                <div class="fw-bold">CLOUD</div>
+                <div class="small text-muted">پایش تراز ابر</div>
+              </div>
+            </div>
+          </div>
+        </button>
+      </div>
+      <div class="col-6 col-md-4">
+        <button class="feature-card card w-100 text-start" data-panel="snowtam">
+          <div class="card-body py-3">
+            <div class="d-flex align-items-center gap-2">
+              <i class="bi bi-snow feature-icon"></i>
+              <div>
+                <div class="fw-bold">SNOWTAM / RCR</div>
+                <div class="small text-muted">Runway Surface Condition</div>
+              </div>
+            </div>
+          </div>
+        </button>
+      </div>
+      <div class="col-6 col-md-4">
+        <button class="feature-card card w-100 text-start" data-panel="board">
+          <div class="card-body py-3">
+            <div class="d-flex align-items-center gap-2">
+              <i class="bi bi-grid-3x3-gap feature-icon"></i>
+              <div>
+                <div class="fw-bold">ATC BOARD</div>
+                <div class="small text-muted">تابلوی مانیتورینگ همزمان</div>
+              </div>
+            </div>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Detail Panels (hidden by default) -->
+    <section class="panel d-none" id="panel-metar">
+      <div class="card mb-3">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Aviation Weather Report (RAW METAR / SPECI)</h5>
+            <button class="btn btn-sm btn-outline-secondary btn-back">بازگشت به داشبورد</button>
+          </div>
+          <div class="raw-metar-box mb-3">
+            <pre class="raw-text" id="panel-raw-metar">—</pre>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6 col-md-3"><div class="info-tile"><div class="label">Station / FIR</div><div id="m-station">—</div></div></div>
+            <div class="col-6 col-md-3"><div class="info-tile"><div class="label">Observation Time (UTC)</div><div id="m-time">—</div></div></div>
+            <div class="col-6 col-md-3"><div class="info-tile"><div class="label">Flight Rules</div><div id="m-rule">—</div></div></div>
+            <div class="col-6 col-md-3"><div class="info-tile"><div class="label">Data Source</div><div>AviationWeather.gov</div></div></div>
+          </div>
+          <h6>تفسیر و ترجمه فارسی گزارش METAR</h6>
+          <pre class="decoded-box" id="metar-decoded">در حال آماده‌سازی تفسیر فارسی METAR...</pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel d-none" id="panel-taf">
+      <div class="card mb-3">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">Terminal Aerodrome Forecast (RAW TAF)</h5>
+            <button class="btn btn-sm btn-outline-secondary btn-back">بازگشت به داشبورد</button>
+          </div>
+          <div class="raw-metar-box mb-3">
+            <pre class="raw-text" id="panel-raw-taf">—</pre>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6 col-md-4"><div class="info-tile"><div class="label">Validity Period (UTC)</div><div id="t-valid">—</div></div></div>
+            <div class="col-6 col-md-4"><div class="info-tile"><div class="label">Issuance Time</div><div id="t-issue">—</div></div></div>
+            <div class="col-6 col-md-4"><div class="info-tile"><div class="label">Data Source</div><div>AviationWeather.gov</div></div></div>
+          </div>
+          <h6>تفسیر و ترجمه فارسی پیش‌بینی TAF</h6>
+          <pre class="decoded-box" id="taf-decoded">در حال بارگذاری و تفسیر فارسی پیش‌بینی TAF...</pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel d-none" id="panel-wind">
+      <div class="card mb-3">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">WIND &amp; TEMPERATURE ALOFT</h5>
+            <button class="btn btn-sm btn-outline-secondary btn-back">بازگشت به داشبورد</button>
+          </div>
+          <p class="text-muted small">Upper-Air Winds Profile for Flight Planning &amp; En-Route ATC — Source: Open-Meteo GFS</p>
+
+          <div class="mb-3">
+            <label class="form-label">تراز پروازی (FL)</label>
+            <div class="d-flex flex-wrap gap-1 mb-2" id="fl-buttons"></div>
+            <div class="input-group input-group-sm" style="max-width:220px">
+              <span class="input-group-text">FL</span>
+              <input type="number" class="form-control" id="fl-input" value="240" min="50" max="450" step="10" />
+              <button class="btn btn-primary" id="btn-fl-search">جستجو</button>
+            </div>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-md-4">
+              <div class="info-tile text-center">
+                <div class="label">بردار و سمت باد</div>
+                <div class="fs-4 fw-bold" id="w-dir-speed">—</div>
+                <div class="small" id="w-ms">—</div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="info-tile text-center">
+                <div class="label">دمای هوای آزاد (OAT)</div>
+                <div class="fs-4 fw-bold" id="w-temp">—</div>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="info-tile text-center">
+                <div class="label">رده شدت باد</div>
+                <div class="fs-4 fw-bold" id="w-intensity">—</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-sm table-striped table-hover" id="wind-table">
+              <thead><tr><th>LEVEL</th><th>DIR</th><th>SPEED</th><th>TEMP</th><th></th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel d-none" id="panel-cloud">
+      <div class="card mb-3">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">سامانه پایش ابر و سقف پرواز</h5>
+            <button class="btn btn-sm btn-outline-secondary btn-back">بازگشت به داشبورد</button>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div class="info-tile">
+                <div class="label">TOP CLOUD / Cloud Top Height</div>
+                <div class="fs-3 fw-bold" id="c-top">—</div>
+                <div class="small text-muted" id="c-top-ft">—</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="info-tile">
+                <div class="label">ضخامت عمودی لایه ابر</div>
+                <div class="fs-3 fw-bold" id="c-thickness">—</div>
+              </div>
+            </div>
+          </div>
+          <div class="alert alert-info mt-3 mb-0" id="c-advice">
+            در حال محاسبه پیشنهاد تراز پروازی روی ابر...
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel d-none" id="panel-snowtam">
+      <div class="card mb-3">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">وضعیت باند و گزارش SNOWTAM (RCR)</h5>
+            <button class="btn btn-sm btn-outline-secondary btn-back">بازگشت به داشبورد</button>
+          </div>
+          <div class="alert alert-secondary" id="snowtam-status">
+            برای این فرودگاه پیام فعال SNOWTAM دریافت نشده است.<br />
+            <strong>NO ACTIVE SNOWTAM RECEIVED FOR THIS AIRPORT</strong>
+          </div>
+          <h6 class="mt-3">راهنمای کدهای ارزیابی شرایط باند (RWYCC 0–6)</h6>
+          <ul class="small mb-0">
+            <li><strong>۶ (DRY):</strong> سطح کاملاً خشک — ترمزگیری عالی</li>
+            <li><strong>۵ (WET/FROST):</strong> سطح خیس یا شبنم یخ‌زده — ترمزگیری خوب</li>
+            <li><strong>۴:</strong> برف فشرده سرد — ترمزگیری متوسط تا خوب</li>
+            <li><strong>۳:</strong> برف خیس — ترمزگیری متوسط</li>
+            <li><strong>۲:</strong> برف‌آب / آب راکد — ترمزگیری متوسط تا ضعیف</li>
+            <li><strong>۱ (ICE):</strong> سطح یخ‌زده — ترمزگیری ضعیف</li>
+            <li><strong>۰ (WET ICE):</strong> یخ خیس — ترمزگیری بحرانی</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel d-none" id="panel-board">
+      <div class="card mb-3">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">تابلوی وضعیت چندفرودگاهی (ATC Weather Board)</h5>
+            <button class="btn btn-sm btn-outline-secondary btn-back">بازگشت به داشبورد</button>
+          </div>
+          <p class="text-muted small">خلاصه عملیاتی فرودگاه‌های کلیدی برای کنترلر مراقبت پرواز</p>
+          <div class="table-responsive">
+            <table class="table table-sm table-bordered align-middle" id="board-table">
+              <thead class="table-light">
+                <tr>
+                  <th>ICAO</th>
+                  <th>نام</th>
+                  <th>METAR</th>
+                  <th>Rule</th>
+                  <th>Wind</th>
+                  <th>Vis</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="text-center text-muted small py-3">
+      داده‌ها از AviationWeather.gov و Open-Meteo • صرفاً کمک اطلاعاتی • تصمیمات عملیاتی بر اساس منابع رسمی
+    </div>
+  </main>
+
+  <!-- Bottom Nav -->
+  <nav class="bottom-nav">
+    <button class="nav-item" data-panel="snowtam"><i class="bi bi-snow"></i><span>SNOW</span></button>
+    <button class="nav-item" data-panel="cloud"><i class="bi bi-clouds"></i><span>CLOUD</span></button>
+    <button class="nav-item" data-panel="wind"><i class="bi bi-wind"></i><span>WIND</span></button>
+    <button class="nav-item" data-panel="taf"><i class="bi bi-clock"></i><span>TAF</span></button>
+    <button class="nav-item active" data-panel="home"><i class="bi bi-cloud-sun"></i><span>METAR</span></button>
+    <button class="nav-item" data-panel="board"><i class="bi bi-grid-3x3-gap"></i><span>BOARD</span></button>
+  </nav>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

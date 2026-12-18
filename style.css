@@ -1,0 +1,219 @@
+:root {
+  --header-bg: #026AA7;
+  --bg: #BAE6FD;
+  --card-radius: 16px;
+  --accent: #0ea5e9;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 0;
+  padding-bottom: 72px;
+  background: linear-gradient(180deg, #e0f2fe 0%, var(--bg) 40%, #f0f9ff 100%);
+  min-height: 100vh;
+  font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+  color: #0f172a;
+}
+
+.app-header {
+  background: var(--header-bg);
+  color: #fff;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  box-shadow: 0 2px 12px rgba(2, 106, 167, 0.35);
+}
+
+.header-logo {
+  border-radius: 8px;
+  background: #fff;
+  object-fit: contain;
+}
+
+.header-title {
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.header-sub {
+  font-size: 0.75rem;
+  opacity: 0.9;
+}
+
+.search-card {
+  border: none;
+  border-radius: var(--card-radius);
+  background: linear-gradient(135deg, #f5f3ff, #ede9fe);
+  box-shadow: 0 4px 14px rgba(109, 40, 217, 0.12);
+}
+
+.airport-card {
+  border: none;
+  border-radius: var(--card-radius);
+  background: linear-gradient(135deg, #fef9c3, #fef08a);
+  box-shadow: 0 4px 14px rgba(202, 138, 4, 0.15);
+}
+
+.raw-metar-box {
+  background: #fff;
+  border: 1px solid #93c5fd;
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+}
+
+.raw-text {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0;
+  direction: ltr;
+  text-align: left;
+}
+
+.live-box {
+  background: #ecfdf5;
+  border: 1px solid #6ee7b7;
+  border-radius: 10px;
+  padding: 0.6rem 0.9rem;
+}
+
+.phenomena-box {
+  background: #eff6ff;
+  border: 1px solid #93c5fd;
+  border-radius: 10px;
+  padding: 0.6rem 0.9rem;
+}
+
+.feature-card {
+  border: none;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  transition: transform 0.15s, box-shadow 0.15s;
+  cursor: pointer;
+}
+
+.feature-card:hover,
+.feature-card:focus {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+}
+
+.feature-icon {
+  font-size: 1.4rem;
+  color: var(--header-bg);
+}
+
+.status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #94a3b8;
+  display: inline-block;
+}
+
+.status-dot.ok { background: #22c55e; }
+.status-dot.err { background: #ef4444; }
+.status-dot.loading { background: #f59e0b; animation: pulse 1s infinite; }
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.flight-rule {
+  font-size: 0.95rem;
+  padding: 0.4rem 0.75rem;
+}
+
+.flight-rule.vfr { background: #16a34a; color: #fff; }
+.flight-rule.mvfr { background: #2563eb; color: #fff; }
+.flight-rule.ifr { background: #dc2626; color: #fff; }
+.flight-rule.lifr { background: #7c3aed; color: #fff; }
+
+.info-tile {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 0.75rem;
+}
+
+.info-tile .label {
+  font-size: 0.7rem;
+  color: #64748b;
+  margin-bottom: 0.25rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.decoded-box {
+  background: #0f172a;
+  color: #e2e8f0;
+  border-radius: 12px;
+  padding: 1rem;
+  font-size: 0.85rem;
+  white-space: pre-wrap;
+  direction: rtl;
+  text-align: right;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.quick-airports .btn {
+  font-size: 0.75rem;
+  border-radius: 999px;
+}
+
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--header-bg);
+  display: flex;
+  justify-content: space-around;
+  padding: 0.35rem 0.25rem calc(0.35rem + env(safe-area-inset-bottom));
+  z-index: 100;
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.15);
+}
+
+.nav-item {
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.7);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.65rem;
+  padding: 0.35rem 0.4rem;
+  border-radius: 10px;
+  min-width: 48px;
+}
+
+.nav-item i { font-size: 1.15rem; }
+.nav-item.active,
+.nav-item:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.panel { animation: fadeIn 0.2s ease; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+#wind-table tbody tr { cursor: pointer; }
+#wind-table tbody tr:hover { background: #e0f2fe; }
+#wind-table tbody tr.active { background: #bae6fd; font-weight: 600; }
+
+@media (max-width: 576px) {
+  .header-title { font-size: 0.9rem; }
+  .raw-text { font-size: 0.78rem; }
+}

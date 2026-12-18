@@ -1,0 +1,67 @@
+{
+  "id": "./index.html",
+  "name": "ATC Aviation Weather",
+  "short_name": "ATC Weather",
+  "description": "سامانه هواشناسی عملیاتی مراقبت پرواز (METAR, TAF, WIND ALOFT, CLOUD, SNOWTAM)",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "dir": "rtl",
+  "lang": "fa",
+  "background_color": "#BAE6FD",
+  "theme_color": "#026AA7",
+  "categories": ["weather", "navigation", "utilities"],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "METAR / SPECI",
+      "short_name": "METAR",
+      "url": "./index.html?tab=metar",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "TAF Forecast",
+      "short_name": "TAF",
+      "url": "./index.html?tab=taf",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "WIND ALOFT",
+      "short_name": "WIND",
+      "url": "./index.html?tab=wind",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "TOP CLOUD",
+      "short_name": "CLOUD",
+      "url": "./index.html?tab=cloud",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}
