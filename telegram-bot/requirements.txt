@@ -1,2 +1,0 @@
-# Pure stdlib bot — no required packages.
-# Optional: python-telegram-bot==21.6
