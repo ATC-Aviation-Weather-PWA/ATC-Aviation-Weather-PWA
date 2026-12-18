@@ -626,6 +626,171 @@ function buildPrint() {
     <p class="small">Informational only. Not for operational decision without official sources.</p>`;
 }
 
+
+
+/* ---------- Flight Plan Builder (ICAO-style) ---------- */
+function haversineNm(lat1, lon1, lat2, lon2) {
+  const R = 3440.065; // NM
+  const toR = d => d * Math.PI / 180;
+  const dLat = toR(lat2 - lat1), dLon = toR(lon2 - lon1);
+  const a = Math.sin(dLat/2)**2 + Math.cos(toR(lat1))*Math.cos(toR(lat2))*Math.sin(dLon/2)**2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+function defaultEobt() {
+  const d = new Date();
+  d.setUTCMinutes(d.getUTCMinutes() + 45);
+  return String(d.getUTCHours()).padStart(2,"0") + String(d.getUTCMinutes()).padStart(2,"0");
+}
+
+function defaultDof() {
+  const d = new Date();
+  return String(d.getUTCFullYear()).slice(2) + String(d.getUTCMonth()+1).padStart(2,"0") + String(d.getUTCDate()).padStart(2,"0");
+}
+
+function parseEetMinutes(eet) {
+  const s = String(eet || "0000").padStart(4, "0");
+  return parseInt(s.slice(0,2),10)*60 + parseInt(s.slice(2,4),10);
+}
+
+function estimateEet(dep, arr, speedToken) {
+  const a = AIRPORTS[dep], b = AIRPORTS[arr];
+  if (!a || !b) return null;
+  const nm = haversineNm(a.lat, a.lon, b.lat, b.lon);
+  let kt = 450;
+  const m = String(speedToken||"").match(/^[NKM]?(\d{3,4})$/i);
+  if (m) kt = parseInt(m[1], 10);
+  if (String(speedToken).toUpperCase().startsWith("K")) kt = Math.round(kt / 1.852);
+  const min = Math.max(15, Math.round((nm / Math.max(kt, 80)) * 60) + 10);
+  const hh = String(Math.floor(min/60)).padStart(2,"0");
+  const mm = String(min%60).padStart(2,"0");
+  return { nm: Math.round(nm), eet: hh+mm, min };
+}
+
+function buildIcaoFplText(data) {
+  const {
+    ftype, rules, acft, wake, dep, arr, altn1, altn2,
+    eobt, speed, level, eet, route, other
+  } = data;
+  const callsign = (data.callsign || acft || "CALLSIGN").toUpperCase().replace(/\s+/g,"");
+  // Simplified ICAO FPL single-line style (not full AFTN format)
+  const item15 = `${speed}${level} ${route || "DCT"}`;
+  const item16 = `${arr}${eet}` + (altn1 ? ` ${altn1}` : "") + (altn2 ? ` ${altn2}` : "");
+  const item18 = (other || "").includes("DOF/") ? other : `${other || ""} DOF/${defaultDof()}`.trim();
+  return [
+    `(FPL-${callsign}-${rules}${ftype}`,
+    `-${acft}/${wake}`,
+    `-${dep}${eobt}`,
+    `-${item15}`,
+    `-${item16}`,
+    `-${item18})`
+  ].join("\n");
+}
+
+async function fplFetchWx(icaos) {
+  const unique = [...new Set(icaos.filter(Boolean).map(x => x.toUpperCase()))];
+  const results = {};
+  await Promise.all(unique.map(async icao => {
+    const m = await fetchMetar(icao);
+    const t = await fetchTaf(icao);
+    const raw = m ? (m.rawOb || m.raw_text || "") : "";
+    const rule = flightRuleFromMetar(raw, m);
+    const g = goNoGo(m, raw);
+    results[icao] = { m, t, raw, rule, g };
+  }));
+  return results;
+}
+
+function renderFplWx(summary, wx) {
+  const box = $("#fpl-wx-summary");
+  if (!box) return;
+  const order = ["DEP", "ARR", "ALTN1", "ALTN2"];
+  let html = '<div class="row g-2">';
+  for (const role of order) {
+    const icao = summary[role];
+    if (!icao) continue;
+    const w = wx[icao];
+    if (!w) continue;
+    html += `<div class="col-md-6 col-lg-3"><div class="info-tile fpl-wx-card">
+      <div class="d-flex justify-content-between align-items-center">
+        <strong>${role} ${icao}</strong>
+        <span class="badge gono-${w.g.level.toLowerCase()}">${w.g.label}</span>
+      </div>
+      <div class="small mt-1"><span class="badge ${w.rule.cls==="vfr"?"bg-success":w.rule.cls==="mvfr"?"bg-primary":w.rule.cls==="ifr"?"bg-danger":"bg-secondary"}">${w.rule.code}</span>
+      Wind ${w.m?.wdir??"—"}/${w.m?.wspd??"—"} • Vis ${w.m?.visib??"—"}</div>
+      <pre class="raw-text small mt-1 mb-0" style="max-height:72px;overflow:auto">${w.raw || "METAR —"}</pre>
+    </div></div>`;
+  }
+  html += "</div>";
+  if (summary.dist) {
+    html += `<p class="small text-muted mt-2 mb-0">فاصله تقریبی مسیر بزرگ‌دایره: <strong>${summary.dist.nm} NM</strong> • EET تخمینی: <strong>${summary.dist.eet}</strong></p>`;
+  }
+  box.innerHTML = html;
+}
+
+async function buildFlightPlan(withWx = true) {
+  const dep = ($("#fpl-dep")?.value || "").toUpperCase().trim();
+  const arr = ($("#fpl-arr")?.value || "").toUpperCase().trim();
+  const altn1 = ($("#fpl-altn1")?.value || "").toUpperCase().trim();
+  const altn2 = ($("#fpl-altn2")?.value || "").toUpperCase().trim();
+  let eobt = ($("#fpl-eobt")?.value || "").trim();
+  if (!eobt) { eobt = defaultEobt(); if ($("#fpl-eobt")) $("#fpl-eobt").value = eobt; }
+  const speed = ($("#fpl-speed")?.value || "N0450").trim().toUpperCase();
+  const level = ($("#fpl-level")?.value || "F360").trim().toUpperCase();
+  let eet = ($("#fpl-eet")?.value || "").trim();
+  const est = estimateEet(dep, arr, speed);
+  if ((!eet || eet === "0130") && est) {
+    eet = est.eet;
+    if ($("#fpl-eet")) $("#fpl-eet").value = eet;
+  }
+  const data = {
+    ftype: $("#fpl-type")?.value || "S",
+    rules: $("#fpl-rules")?.value || "I",
+    acft: ($("#fpl-acft")?.value || "A320").toUpperCase().trim(),
+    wake: $("#fpl-wake")?.value || "M",
+    dep, arr, altn1, altn2, eobt, speed, level, eet,
+    route: ($("#fpl-route")?.value || "DCT").trim().toUpperCase(),
+    other: ($("#fpl-other")?.value || "").trim().toUpperCase(),
+    callsign: ($("#fpl-acft")?.value || "CALLSIGN").toUpperCase().replace(/\s+/g,"")
+  };
+  const text = buildIcaoFplText(data);
+  $("#fpl-output").textContent = text;
+  LS.set("atc_fpl_draft", data);
+
+  if (withWx) {
+    $("#fpl-wx-summary").innerHTML = '<div class="text-muted small">در حال دریافت هواشناسی مسیر...</div>';
+    const wx = await fplFetchWx([dep, arr, altn1, altn2]);
+    renderFplWx({ DEP: dep, ARR: arr, ALTN1: altn1, ALTN2: altn2, dist: est }, wx);
+    // auto flight rules suggestion from ARR METAR
+    const arrWx = wx[arr];
+    if (arrWx && ["IFR","LIFR"].includes(arrWx.rule.code) && $("#fpl-rules")) {
+      // keep user choice; only annotate in output comment
+      $("#fpl-output").textContent = text + `\n- RMK/WX ARR ${arrWx.rule.code} ${arrWx.g.label}`;
+    }
+  }
+  return text;
+}
+
+function loadFplDraft() {
+  const d = LS.get("atc_fpl_draft", null);
+  if (!d) {
+    if ($("#fpl-eobt") && !$("#fpl-eobt").value) $("#fpl-eobt").value = defaultEobt();
+    if ($("#fpl-other") && (!$("#fpl-other").value || $("#fpl-other").value.endsWith("DOF/"))) {
+      $("#fpl-other").value = "PBN/A1B1 DOF/" + defaultDof();
+    }
+    // prefill dep from current airport
+    if ($("#fpl-dep") && state.icao) $("#fpl-dep").value = state.icao;
+    return;
+  }
+  const map = {
+    "fpl-type": d.ftype, "fpl-rules": d.rules, "fpl-acft": d.acft, "fpl-wake": d.wake,
+    "fpl-dep": d.dep, "fpl-arr": d.arr, "fpl-altn1": d.altn1, "fpl-altn2": d.altn2,
+    "fpl-eobt": d.eobt, "fpl-speed": d.speed, "fpl-level": d.level, "fpl-eet": d.eet,
+    "fpl-route": d.route, "fpl-other": d.other
+  };
+  Object.entries(map).forEach(([id, val]) => { if (val != null && $(`#${id}`)) $(`#${id}`).value = val; });
+}
+
 function showPanel(name) {
   $all(".panel").forEach(p => p.classList.add("d-none"));
   $all(".nav-item").forEach(n => n.classList.remove("active"));
@@ -657,6 +822,7 @@ function showPanel(name) {
   if (name === "map") initMap(ap);
   if (name === "trend") drawTrend();
   if (name === "print") buildPrint();
+  if (name === "fpl") { loadFplDraft(); }
 }
 
 function maybeNotify(rule, ap) {
@@ -721,6 +887,20 @@ function bindEvents() {
   $("#btn-route")?.addEventListener("click", runRoute);
   $("#board-filter")?.addEventListener("change", loadBoard);
   $("#btn-print")?.addEventListener("click", () => { buildPrint(); window.print(); });
+  $("#btn-fpl-build")?.addEventListener("click", () => buildFlightPlan(true));
+  $("#btn-fpl-wx")?.addEventListener("click", () => buildFlightPlan(true));
+  $("#btn-fpl-copy")?.addEventListener("click", async () => {
+    const t = $("#fpl-output")?.textContent || "";
+    try { await navigator.clipboard.writeText(t); alert("FPL کپی شد"); } catch { alert(t); }
+  });
+  $("#btn-fpl-print")?.addEventListener("click", () => {
+    const t = $("#fpl-output")?.textContent || "";
+    const w = window.open("", "_blank");
+    if (!w) return;
+    w.document.write(`<pre style="font-family:monospace;padding:16px">${t.replace(/</g,"&lt;")}</pre>`);
+    w.document.close(); w.print();
+  });
+
 
   // Optional notifications
   if ("Notification" in window && Notification.permission === "default") {

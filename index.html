@@ -137,6 +137,7 @@
       <div class="col-6 col-md-4"><button class="feature-card card w-100" data-panel="map"><div class="card-body py-3"><div class="d-flex align-items-center gap-2"><i class="bi bi-map feature-icon"></i><div><div class="fw-bold">MAP</div><div class="small text-muted">Leaflet</div></div></div></div></button></div>
       <div class="col-6 col-md-4"><button class="feature-card card w-100" data-panel="compare"><div class="card-body py-3"><div class="d-flex align-items-center gap-2"><i class="bi bi-layout-split feature-icon"></i><div><div class="fw-bold">COMPARE</div><div class="small text-muted">Side-by-Side</div></div></div></div></button></div>
       <div class="col-6 col-md-4"><button class="feature-card card w-100" data-panel="route"><div class="card-body py-3"><div class="d-flex align-items-center gap-2"><i class="bi bi-signpost-2 feature-icon"></i><div><div class="fw-bold">ROUTE</div><div class="small text-muted">Brief</div></div></div></div></button></div>
+      <div class="col-6 col-md-4"><button class="feature-card card w-100" data-panel="fpl"><div class="card-body py-3"><div class="d-flex align-items-center gap-2"><i class="bi bi-journal-text feature-icon"></i><div><div class="fw-bold">FPL</div><div class="small text-muted">Flight Plan</div></div></div></div></button></div>
       <div class="col-6 col-md-4"><button class="feature-card card w-100" data-panel="board"><div class="card-body py-3"><div class="d-flex align-items-center gap-2"><i class="bi bi-grid-3x3-gap feature-icon"></i><div><div class="fw-bold">BOARD</div><div class="small text-muted">ATC Shift</div></div></div></div></button></div>
       <div class="col-6 col-md-4"><button class="feature-card card w-100" data-panel="snowtam"><div class="card-body py-3"><div class="d-flex align-items-center gap-2"><i class="bi bi-snow feature-icon"></i><div><div class="fw-bold">SNOWTAM</div><div class="small text-muted">RCR / RWYCC</div></div></div></div></button></div>
       <div class="col-6 col-md-4"><button class="feature-card card w-100" data-panel="trend"><div class="card-body py-3"><div class="d-flex align-items-center gap-2"><i class="bi bi-graph-up feature-icon"></i><div><div class="fw-bold">TREND</div><div class="small text-muted">Open-Meteo</div></div></div></div></button></div>
@@ -241,6 +242,116 @@
           <div class="col-auto"><button class="btn btn-sm btn-primary" id="btn-route">Brief</button></div>
         </div>
         <div id="route-result">—</div>
+      </div></div>
+    </section>
+
+
+    <section class="panel d-none" id="panel-fpl">
+      <div class="card mb-3"><div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="mb-0">ساخت فلایت‌پلن (ICAO FPL)</h5>
+          <button class="btn btn-sm btn-outline-secondary btn-back">بازگشت</button>
+        </div>
+        <p class="small text-muted">فرم ساده ICAO-style برای برنامه‌ریزی. جایگزین FPL رسمی / ATS نیست.</p>
+
+        <div class="row g-2 mb-3">
+          <div class="col-6 col-md-3">
+            <label class="form-label small mb-1">نوع پرواز</label>
+            <select class="form-select form-select-sm" id="fpl-type">
+              <option value="G">G — General Aviation</option>
+              <option value="S" selected>S — Scheduled</option>
+              <option value="N">N — Non-scheduled</option>
+              <option value="M">M — Military</option>
+              <option value="X">X — Other</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small mb-1">قواعد پرواز</label>
+            <select class="form-select form-select-sm" id="fpl-rules">
+              <option value="I">I — IFR</option>
+              <option value="V">V — VFR</option>
+              <option value="Y">Y — IFR then VFR</option>
+              <option value="Z">Z — VFR then IFR</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small mb-1">هواپیما / Type</label>
+            <input class="form-control form-control-sm" id="fpl-acft" value="A320" placeholder="A320" />
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small mb-1">صدا / Wake</label>
+            <select class="form-select form-select-sm" id="fpl-wake">
+              <option value="L">L Light</option>
+              <option value="M" selected>M Medium</option>
+              <option value="H">H Heavy</option>
+              <option value="J">J Super</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-6 col-md-3">
+            <label class="form-label small mb-1">DEP (ICAO)</label>
+            <input class="form-control form-control-sm" id="fpl-dep" value="OIII" maxlength="4" />
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small mb-1">ARR (ICAO)</label>
+            <input class="form-control form-control-sm" id="fpl-arr" value="OIMM" maxlength="4" />
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small mb-1">ALTN1</label>
+            <input class="form-control form-control-sm" id="fpl-altn1" value="OISS" maxlength="4" />
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small mb-1">ALTN2</label>
+            <input class="form-control form-control-sm" id="fpl-altn2" value="OIFM" maxlength="4" />
+          </div>
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-6 col-md-3">
+            <label class="form-label small mb-1">EOBT (UTC HHMM)</label>
+            <input class="form-control form-control-sm" id="fpl-eobt" placeholder="1200" maxlength="4" />
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small mb-1">سرعت (Nxxxx / Kxxxx)</label>
+            <input class="form-control form-control-sm" id="fpl-speed" value="N0450" />
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small mb-1">سطح (Fxxx / Axxx)</label>
+            <input class="form-control form-control-sm" id="fpl-level" value="F360" />
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small mb-1">EET (HHMM)</label>
+            <input class="form-control form-control-sm" id="fpl-eet" value="0130" maxlength="4" />
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small mb-1">مسیر (Route)</label>
+          <input class="form-control form-control-sm" id="fpl-route" value="DCT" placeholder="مثلاً: DCT یا مسیر ATS" />
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label small mb-1">سایر اطلاعات (Item 18)</label>
+          <input class="form-control form-control-sm" id="fpl-other" value="PBN/A1B1 DOF/" placeholder="PBN/ ... DOF/..." />
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <button class="btn btn-primary btn-sm" id="btn-fpl-build"><i class="bi bi-magic"></i> ساخت FPL + هواشناسی</button>
+          <button class="btn btn-outline-primary btn-sm" id="btn-fpl-wx"><i class="bi bi-cloud"></i> فقط هواشناسی مسیر</button>
+          <button class="btn btn-outline-secondary btn-sm" id="btn-fpl-copy"><i class="bi bi-clipboard"></i> کپی متن</button>
+          <button class="btn btn-outline-secondary btn-sm" id="btn-fpl-print"><i class="bi bi-printer"></i> چاپ</button>
+        </div>
+
+        <div id="fpl-wx-summary" class="mb-3"></div>
+
+        <h6 class="label-sm">ICAO FPL TEXT</h6>
+        <pre class="raw-text raw-metar-box" id="fpl-output" style="min-height:120px">—</pre>
+
+        <div class="alert alert-secondary small mt-3 mb-0">
+          این ابزار صرفاً کمک برنامه‌ریزی است. ارسال FPL رسمی باید از طریق واحد ATS / نرم‌افزار تأییدشده انجام شود.
+        </div>
       </div></div>
     </section>
 

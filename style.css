@@ -699,3 +699,8 @@ html[data-theme="dark"] .quick-airports .btn {
   body { padding: 0; background: #fff; }
   .panel, #print-area { display: block !important; }
 }
+
+/* Flight Plan */
+.fpl-wx-card { min-height: 120px; }
+#fpl-output { white-space: pre-wrap; font-size: 0.8rem; }
+html[data-theme="dark"] .fpl-wx-card { background: var(--glass); }
