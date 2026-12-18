@@ -13,6 +13,7 @@ const AIRPORTS = {
   OIBK: { icao: "OIBK", iata: "KIH", nameFa: "فرودگاه بین‌المللی کیش", nameEn: "Kish Intl", city: "کیش، ایران", fir: "OIIX", elev: 101, lat: 26.5262, lon: 53.9802, type: "domestic" },
   OIIP: { icao: "OIIP", iata: "PYK", nameFa: "فرودگاه پیام کرج", nameEn: "Payam Karaj", city: "کرج، ایران", fir: "OIIX", elev: 4170, lat: 35.7761, lon: 50.8267, type: "domestic" },
   OIAA: { icao: "OIAA", iata: "AWZ", nameFa: "فرودگاه بین‌المللی اهواز", nameEn: "Ahvaz Intl", city: "اهواز، ایران", fir: "OIIX", elev: 66, lat: 31.3374, lon: 48.7620, type: "domestic" },
+  OIAW: { icao: "OIAW", iata: "AWZ", nameFa: "فرودگاه اهواز (OIAW)", nameEn: "Ahwaz", city: "اهواز، ایران", fir: "OIIX", elev: 66, lat: 31.3374, lon: 48.7620, type: "domestic" },
   OMDB: { icao: "OMDB", iata: "DXB", nameFa: "فرودگاه بین‌المللی دبی", nameEn: "Dubai Intl", city: "دبی، امارات", fir: "OMAE", elev: 62, lat: 25.2528, lon: 55.3644, type: "foreign" },
   OTHH: { icao: "OTHH", iata: "DOH", nameFa: "فرودگاه بین‌المللی حمد دوحه", nameEn: "Hamad Intl", city: "دوحه، قطر", fir: "OTBB", elev: 13, lat: 25.2731, lon: 51.6081, type: "foreign" },
   LTFM: { icao: "LTFM", iata: "IST", nameFa: "فرودگاه استانبول", nameEn: "Istanbul Airport", city: "استانبول، ترکیه", fir: "LTBB", elev: 325, lat: 41.2753, lon: 28.7519, type: "foreign" },
@@ -159,28 +160,52 @@ function decodeTafFa(raw, ap) {
 }
 
 // ---------- API ----------
-async function fetchMetar(icao) {
-  // AviationWeather.gov data API
-  const url = `https://aviationweather.gov/api/data/metar?ids=${icao}&format=json&taf=false`;
+// aviationweather.gov does not send CORS headers; use a public CORS proxy for browser fetches.
+const CORS_PROXIES = [
+  (u) => `https://proxy.cors.dev/${u}`,
+  (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+];
+
+async function fetchJsonViaProxy(targetUrl) {
+  let lastErr = null;
+  for (const build of CORS_PROXIES) {
+    try {
+      const r = await fetch(build(targetUrl), { cache: "no-store" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const data = await r.json();
+      return data;
+    } catch (e) {
+      lastErr = e;
+      console.warn("Proxy attempt failed", e);
+    }
+  }
+  // Last resort: direct (works only if CORS ever becomes allowed)
   try {
-    const r = await fetch(url);
+    const r = await fetch(targetUrl, { cache: "no-store" });
     if (!r.ok) throw new Error("HTTP " + r.status);
-    const data = await r.json();
+    return await r.json();
+  } catch (e) {
+    console.warn("Direct fetch failed", e);
+    throw lastErr || e;
+  }
+}
+
+async function fetchMetar(icao) {
+  const url = `https://aviationweather.gov/api/data/metar?ids=${encodeURIComponent(icao)}&format=json&taf=false`;
+  try {
+    const data = await fetchJsonViaProxy(url);
     if (Array.isArray(data) && data.length) return data[0];
     return null;
   } catch (e) {
     console.warn("METAR fetch failed", e);
-    // Fallback: try text endpoint via cors proxy alternatives is limited; return null
     return null;
   }
 }
 
 async function fetchTaf(icao) {
-  const url = `https://aviationweather.gov/api/data/taf?ids=${icao}&format=json`;
+  const url = `https://aviationweather.gov/api/data/taf?ids=${encodeURIComponent(icao)}&format=json`;
   try {
-    const r = await fetch(url);
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    const data = await r.json();
+    const data = await fetchJsonViaProxy(url);
     if (Array.isArray(data) && data.length) return data[0];
     return null;
   } catch (e) {
