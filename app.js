@@ -791,6 +791,198 @@ function loadFplDraft() {
   Object.entries(map).forEach(([id, val]) => { if (val != null && $(`#${id}`)) $(`#${id}`).value = val; });
 }
 
+
+
+/* ---------- SimBrief OFP import ---------- */
+let lastSimbriefOfp = null;
+
+function sbVal(obj, path, fallback = "") {
+  try {
+    return path.split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj) ?? fallback;
+  } catch { return fallback; }
+}
+
+function normalizeSbJson(data) {
+  // json=v2 may wrap under different roots; accept both
+  if (!data) return null;
+  if (data.fetch || data.origin || data.general) return data;
+  if (data.OFP) return data.OFP;
+  if (data.params || data.navlog) return data;
+  return data;
+}
+
+async function fetchSimbriefOfp({ username, userid }) {
+  const client = "ATC-Aviation-Weather-PWA";
+  let url;
+  if (userid && String(userid).trim()) {
+    url = `https://www.simbrief.com/api/xml.fetcher.php?userid=${encodeURIComponent(String(userid).trim())}&json=v2&client=${client}`;
+  } else if (username && String(username).trim()) {
+    url = `https://www.simbrief.com/api/xml.fetcher.php?username=${encodeURIComponent(String(username).trim())}&json=v2&client=${client}`;
+  } else {
+    throw new Error("Username یا Pilot ID را وارد کنید");
+  }
+  // try proxies then direct
+  let lastErr;
+  for (const build of CORS_PROXIES) {
+    try {
+      const r = await fetch(build(url), { cache: "no-store" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const text = await r.text();
+      let data;
+      try { data = JSON.parse(text); } catch {
+        throw new Error("پاسخ JSON نبود (احتمالاً کاربر/OFP نامعتبر)");
+      }
+      if (data.fetch && data.fetch.status && String(data.fetch.status).toLowerCase().includes("error")) {
+        throw new Error(data.fetch.status_text || data.fetch.status || "خطای SimBrief");
+      }
+      // error shapes
+      if (data.error || data.STATUS === "Error") {
+        throw new Error(data.error || data.message || "خطای SimBrief");
+      }
+      return normalizeSbJson(data);
+    } catch (e) { lastErr = e; }
+  }
+  try {
+    const r = await fetch(url, { cache: "no-store" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return normalizeSbJson(await r.json());
+  } catch (e) {
+    throw lastErr || e;
+  }
+}
+
+function renderSimbriefSummary(ofp) {
+  const box = $("#sb-summary");
+  if (!box || !ofp) { if (box) box.innerHTML = ""; return; }
+  const callsign = sbVal(ofp, "atc.callsign") || sbVal(ofp, "general.icao_airline", "") + sbVal(ofp, "general.flight_number", "");
+  const dep = sbVal(ofp, "origin.icao_code") || sbVal(ofp, "origin.icao");
+  const arr = sbVal(ofp, "destination.icao_code") || sbVal(ofp, "destination.icao");
+  const altn = sbVal(ofp, "alternate.icao_code") || sbVal(ofp, "alternate.icao");
+  const acft = sbVal(ofp, "aircraft.icaocode") || sbVal(ofp, "aircraft.icao_code") || sbVal(ofp, "general.aircraft_icao");
+  const route = sbVal(ofp, "general.route") || sbVal(ofp, "atc.route");
+  const fl = sbVal(ofp, "general.initial_altitude") || sbVal(ofp, "general.cruise_altitude");
+  const dist = sbVal(ofp, "general.gc_distance") || sbVal(ofp, "general.air_distance");
+  const ete = sbVal(ofp, "times.est_time_enroute") || sbVal(ofp, "times.ete");
+  const fuel = sbVal(ofp, "fuel.plan_ramp") || sbVal(ofp, "fuel.total");
+  const units = sbVal(ofp, "params.units") || "kgs";
+  const out = sbVal(ofp, "times.est_out") || sbVal(ofp, "times.sched_out");
+  box.innerHTML = `
+    <div class="info-tile">
+      <div class="row g-2 small">
+        <div class="col-6 col-md-3"><span class="label-sm">Callsign</span><div class="fw-bold">${callsign || "—"}</div></div>
+        <div class="col-6 col-md-3"><span class="label-sm">Route</span><div class="fw-bold">${dep || "—"} → ${arr || "—"}</div></div>
+        <div class="col-6 col-md-3"><span class="label-sm">Aircraft</span><div>${acft || "—"}</div></div>
+        <div class="col-6 col-md-3"><span class="label-sm">ALTN</span><div>${altn || "—"}</div></div>
+        <div class="col-6 col-md-3"><span class="label-sm">FL / Cruise</span><div>${fl || "—"}</div></div>
+        <div class="col-6 col-md-3"><span class="label-sm">Distance</span><div>${dist ? dist + " NM" : "—"}</div></div>
+        <div class="col-6 col-md-3"><span class="label-sm">ETE</span><div>${ete || "—"}</div></div>
+        <div class="col-6 col-md-3"><span class="label-sm">Fuel ramp</span><div>${fuel ? fuel + " " + units : "—"}</div></div>
+      </div>
+      <div class="mt-2"><span class="label-sm">ATC Route</span><pre class="raw-text small mb-0" style="max-height:80px;overflow:auto">${route || "—"}</pre></div>
+      <div class="small text-muted mt-1">OUT: ${out || "—"} • منبع: آخرین OFP SimBrief کاربر</div>
+    </div>`;
+}
+
+function applySimbriefToFpl(ofp) {
+  if (!ofp) return;
+  const dep = (sbVal(ofp, "origin.icao_code") || sbVal(ofp, "origin.icao") || "").toUpperCase();
+  const arr = (sbVal(ofp, "destination.icao_code") || sbVal(ofp, "destination.icao") || "").toUpperCase();
+  const altn1 = (sbVal(ofp, "alternate.icao_code") || sbVal(ofp, "alternate.icao") || "").toUpperCase();
+  const altn2 = (sbVal(ofp, "alternate2.icao_code") || sbVal(ofp, "takeoff_alternate.icao_code") || "").toUpperCase();
+  const acft = (sbVal(ofp, "aircraft.icaocode") || sbVal(ofp, "aircraft.icao_code") || sbVal(ofp, "general.aircraft_icao") || "A320").toUpperCase();
+  const route = (sbVal(ofp, "general.route") || sbVal(ofp, "atc.route") || "DCT").toUpperCase();
+  const callsign = (sbVal(ofp, "atc.callsign") || "").toUpperCase();
+  // cruise level
+  let fl = sbVal(ofp, "general.initial_altitude") || sbVal(ofp, "general.cruise_altitude") || "36000";
+  fl = String(fl).replace(/[^0-9]/g, "");
+  if (fl.length >= 3) {
+    const n = parseInt(fl, 10);
+    const flNum = n > 1000 ? Math.round(n / 100) : n;
+    if ($("#fpl-level")) $("#fpl-level").value = "F" + String(flNum).padStart(3, "0");
+  }
+  // speed
+  let spd = sbVal(ofp, "general.cruise_tas") || sbVal(ofp, "general.avg_tas") || "";
+  if (spd) {
+    const n = parseInt(String(spd).replace(/\D/g, ""), 10);
+    if (!isNaN(n) && $("#fpl-speed")) $("#fpl-speed").value = "N" + String(n).padStart(4, "0");
+  }
+  // EET from times.est_time_enroute like "01:25" or seconds
+  let eet = sbVal(ofp, "times.est_time_enroute") || sbVal(ofp, "times.ete") || "";
+  if (eet && String(eet).includes(":")) {
+    const parts = String(eet).split(":");
+    if ($("#fpl-eet")) $("#fpl-eet").value = parts[0].padStart(2,"0") + (parts[1]||"00").padStart(2,"0");
+  } else if (/^\d+$/.test(String(eet))) {
+    const sec = parseInt(eet, 10);
+    const min = Math.round(sec / 60);
+    if ($("#fpl-eet")) $("#fpl-eet").value = String(Math.floor(min/60)).padStart(2,"0") + String(min%60).padStart(2,"0");
+  }
+  // EOBT from sched_out / est_out HHMM
+  let out = sbVal(ofp, "times.sched_out") || sbVal(ofp, "times.est_out") || "";
+  if (out) {
+    const m = String(out).match(/(\d{2}):?(\d{2})/);
+    if (m && $("#fpl-eobt")) $("#fpl-eobt").value = m[1] + m[2];
+  }
+  // wake from aircraft
+  const wakeMap = { L: "L", M: "M", H: "H", J: "J" };
+  const w = (sbVal(ofp, "aircraft.wakecategory") || sbVal(ofp, "aircraft.wake_category") || "M").toUpperCase().charAt(0);
+  if ($("#fpl-wake") && wakeMap[w]) $("#fpl-wake").value = wakeMap[w];
+
+  if ($("#fpl-dep") && dep) $("#fpl-dep").value = dep;
+  if ($("#fpl-arr") && arr) $("#fpl-arr").value = arr;
+  if ($("#fpl-altn1") && altn1) $("#fpl-altn1").value = altn1;
+  if ($("#fpl-altn2") && altn2) $("#fpl-altn2").value = altn2;
+  if ($("#fpl-acft") && acft) $("#fpl-acft").value = acft;
+  if ($("#fpl-route") && route) $("#fpl-route").value = route;
+  // Item 18 extras
+  const dof = defaultDof();
+  const pbn = sbVal(ofp, "general.pbn") || "A1B1";
+  const oth = `PBN/${pbn} DOF/${dof}` + (callsign ? ` ORGN/${callsign}` : "");
+  if ($("#fpl-other")) $("#fpl-other").value = oth;
+  if ($("#fpl-rules")) $("#fpl-rules").value = "I";
+  if ($("#fpl-type")) $("#fpl-type").value = "S";
+
+  // stash callsign for FPL text
+  lastSimbriefOfp = ofp;
+  lastSimbriefOfp._callsign = callsign || acft;
+}
+
+async function onSimbriefFetch() {
+  const username = $("#sb-username")?.value?.trim();
+  const userid = $("#sb-userid")?.value?.trim();
+  const st = $("#sb-status");
+  const applyBtn = $("#btn-sb-apply");
+  if (st) st.textContent = "در حال دریافت OFP از SimBrief...";
+  if (applyBtn) applyBtn.disabled = true;
+  try {
+    LS.set("atc_sb_user", { username: username || "", userid: userid || "" });
+    const ofp = await fetchSimbriefOfp({ username, userid });
+    lastSimbriefOfp = ofp;
+    renderSimbriefSummary(ofp);
+    if (st) st.textContent = "OFP دریافت شد — روی «اعمال روی FPL» بزنید.";
+    if (applyBtn) applyBtn.disabled = false;
+  } catch (e) {
+    lastSimbriefOfp = null;
+    renderSimbriefSummary(null);
+    if (st) st.textContent = "خطا: " + (e.message || e) + " — مطمئن شوید در SimBrief پلن ساخته‌اید و Username/ID درست است.";
+  }
+}
+
+function onSimbriefApply() {
+  if (!lastSimbriefOfp) return;
+  applySimbriefToFpl(lastSimbriefOfp);
+  // override callsign in build
+  const cs = lastSimbriefOfp._callsign;
+  buildFlightPlan(true).then(() => {
+    if (cs && $("#fpl-output")) {
+      let t = $("#fpl-output").textContent || "";
+      // replace first callsign segment FPL-XXXX-
+      t = t.replace(/^\(FPL-[^-]+-/, `(FPL-${cs}-`);
+      $("#fpl-output").textContent = t + "\n- RMK/SIMBRIEF OFP IMPORTED";
+    }
+    if ($("#sb-status")) $("#sb-status").textContent = "فیلدهای FPL از SimBrief پر شد و متن ساخته شد.";
+  });
+}
+
 function showPanel(name) {
   $all(".panel").forEach(p => p.classList.add("d-none"));
   $all(".nav-item").forEach(n => n.classList.remove("active"));
@@ -822,7 +1014,12 @@ function showPanel(name) {
   if (name === "map") initMap(ap);
   if (name === "trend") drawTrend();
   if (name === "print") buildPrint();
-  if (name === "fpl") { loadFplDraft(); }
+  if (name === "fpl") {
+    loadFplDraft();
+    const u = LS.get("atc_sb_user", {});
+    if ($("#sb-username") && u.username) $("#sb-username").value = u.username;
+    if ($("#sb-userid") && u.userid) $("#sb-userid").value = u.userid;
+  }
 }
 
 function maybeNotify(rule, ap) {
@@ -887,6 +1084,8 @@ function bindEvents() {
   $("#btn-route")?.addEventListener("click", runRoute);
   $("#board-filter")?.addEventListener("change", loadBoard);
   $("#btn-print")?.addEventListener("click", () => { buildPrint(); window.print(); });
+  $("#btn-sb-fetch")?.addEventListener("click", onSimbriefFetch);
+  $("#btn-sb-apply")?.addEventListener("click", onSimbriefApply);
   $("#btn-fpl-build")?.addEventListener("click", () => buildFlightPlan(true));
   $("#btn-fpl-wx")?.addEventListener("click", () => buildFlightPlan(true));
   $("#btn-fpl-copy")?.addEventListener("click", async () => {

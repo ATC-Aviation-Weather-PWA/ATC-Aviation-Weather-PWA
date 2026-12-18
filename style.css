@@ -704,3 +704,11 @@ html[data-theme="dark"] .quick-airports .btn {
 .fpl-wx-card { min-height: 120px; }
 #fpl-output { white-space: pre-wrap; font-size: 0.8rem; }
 html[data-theme="dark"] .fpl-wx-card { background: var(--glass); }
+
+.simbrief-box {
+  background: linear-gradient(145deg, rgba(224,242,254,0.9), rgba(186,230,253,0.5));
+  border-width: 1.5px !important;
+}
+html[data-theme="dark"] .simbrief-box {
+  background: linear-gradient(145deg, rgba(12,74,110,0.5), rgba(30,41,59,0.8));
+}

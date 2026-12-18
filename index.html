@@ -254,6 +254,29 @@
         </div>
         <p class="small text-muted">فرم ساده ICAO-style برای برنامه‌ریزی. جایگزین FPL رسمی / ATS نیست.</p>
 
+        <div class="card border-primary mb-3 simbrief-box">
+          <div class="card-body py-3">
+            <h6 class="mb-2"><i class="bi bi-box-arrow-in-down"></i> دریافت OFP از SimBrief</h6>
+            <p class="small text-muted mb-2">آخرین OFP حساب SimBrief را وارد کنید (Username یا Pilot ID). ابتدا در <a href="https://www.simbrief.com" target="_blank" rel="noopener">simbrief.com</a> یک پلن بسازید.</p>
+            <div class="row g-2 align-items-end">
+              <div class="col-md-4">
+                <label class="form-label small mb-1">Username</label>
+                <input class="form-control form-control-sm" id="sb-username" placeholder="Navigraph / SimBrief username" />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small mb-1">Pilot ID</label>
+                <input class="form-control form-control-sm" id="sb-userid" placeholder="مثلاً 123456" />
+              </div>
+              <div class="col-md-5 d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-sm btn-primary" id="btn-sb-fetch"><i class="bi bi-cloud-download"></i> دریافت OFP</button>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="btn-sb-apply" disabled>اعمال روی FPL</button>
+              </div>
+            </div>
+            <div id="sb-status" class="small mt-2 text-muted"></div>
+            <div id="sb-summary" class="mt-2"></div>
+          </div>
+        </div>
+
         <div class="row g-2 mb-3">
           <div class="col-6 col-md-3">
             <label class="form-label small mb-1">نوع پرواز</label>
