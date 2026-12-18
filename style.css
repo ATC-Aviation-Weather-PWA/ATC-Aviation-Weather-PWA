@@ -1,111 +1,349 @@
+/* ============================================================
+   ATC Aviation Weather — Professional UI
+   Fonts: Vazirmatn (Persian) + Inter (Latin/numbers)
+   ============================================================ */
+
+@import url("https://cdn.jsdelivr.net/npm/vazirmatn@33.003/Vazirmatn-font-face.css");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap");
+
 :root {
-  --header-bg: #026AA7;
-  --bg: #BAE6FD;
-  --card-radius: 16px;
+  --font-fa: "Vazirmatn", "Tahoma", system-ui, sans-serif;
+  --font-en: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --header-bg: linear-gradient(135deg, #0b4f8a 0%, #026AA7 45%, #0284c7 100%);
+  --header-solid: #026AA7;
+  --bg-glow: radial-gradient(ellipse 120% 80% at 50% -20%, #bae6fd 0%, transparent 55%),
+             radial-gradient(ellipse 80% 50% at 100% 50%, #e0e7ff 0%, transparent 40%),
+             linear-gradient(180deg, #e0f2fe 0%, #f0f9ff 40%, #f8fafc 100%);
+
+  --card-radius: 18px;
+  --card-radius-sm: 14px;
+  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 16px 40px rgba(2, 106, 167, 0.12), 0 4px 12px rgba(15, 23, 42, 0.06);
+  --shadow-header: 0 4px 20px rgba(2, 80, 140, 0.35);
+
   --accent: #0ea5e9;
+  --accent-soft: #e0f2fe;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --border: rgba(148, 163, 184, 0.35);
+
+  --glass: rgba(255, 255, 255, 0.72);
 }
 
-* { box-sizing: border-box; }
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+}
 
 body {
   margin: 0;
   padding: 0;
-  padding-bottom: 72px;
-  background: linear-gradient(180deg, #e0f2fe 0%, var(--bg) 40%, #f0f9ff 100%);
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
   min-height: 100vh;
-  font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
-  color: #0f172a;
+  font-family: var(--font-fa);
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--text);
+  background: var(--bg-glow);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
+.en, [dir="ltr"], .raw-text, .header-title, .nav-item span {
+  font-family: var(--font-en);
+}
+
+/* ---------- Header ---------- */
 .app-header {
   background: var(--header-bg);
   color: #fff;
   position: sticky;
   top: 0;
   z-index: 100;
-  box-shadow: 0 2px 12px rgba(2, 106, 167, 0.35);
+  box-shadow: var(--shadow-header);
+}
+
+.app-header .container-fluid {
+  max-width: 960px;
+  margin: 0 auto;
 }
 
 .header-logo {
-  border-radius: 8px;
+  border-radius: 10px;
   background: #fff;
   object-fit: contain;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  width: 40px;
+  height: 40px;
 }
 
 .header-title {
+  font-family: var(--font-en);
   font-weight: 700;
-  font-size: 1rem;
-  line-height: 1.2;
+  font-size: 1.05rem;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
 .header-sub {
-  font-size: 0.75rem;
-  opacity: 0.9;
+  font-family: var(--font-en);
+  font-size: 0.72rem;
+  font-weight: 500;
+  opacity: 0.88;
+  letter-spacing: 0.02em;
+}
+
+#airport-badge {
+  font-family: var(--font-en);
+  font-weight: 600;
+  font-size: 0.78rem;
+  padding: 0.4rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95) !important;
+  color: #0b4f8a !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+}
+
+#btn-refresh {
+  border-radius: 10px;
+  border-color: rgba(255, 255, 255, 0.45);
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s, transform 0.15s;
+}
+#btn-refresh:hover {
+  background: rgba(255, 255, 255, 0.18);
+  transform: rotate(45deg);
+}
+
+/* ---------- Main layout ---------- */
+#main-content {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+/* ---------- Cards ---------- */
+.card {
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius);
+  background: var(--glass);
+  backdrop-filter: blur(16px) saturate(1.2);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
 }
 
 .search-card {
-  border: none;
-  border-radius: var(--card-radius);
-  background: linear-gradient(135deg, #f5f3ff, #ede9fe);
-  box-shadow: 0 4px 14px rgba(109, 40, 217, 0.12);
+  border: 1px solid rgba(139, 92, 246, 0.2);
+  background: linear-gradient(145deg, rgba(245, 243, 255, 0.92), rgba(237, 233, 254, 0.88));
+  box-shadow: 0 8px 28px rgba(109, 40, 217, 0.1);
+}
+
+.search-card .card-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #5b21b6;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
 }
 
 .airport-card {
+  border: 1px solid rgba(234, 179, 8, 0.25);
+  background: linear-gradient(145deg, rgba(254, 249, 195, 0.95), rgba(254, 243, 199, 0.9));
+  box-shadow: 0 8px 28px rgba(202, 138, 4, 0.12);
+}
+
+.airport-card h4 {
+  font-family: var(--font-en);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-size: 1.5rem;
+}
+
+#airport-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: #422006;
+  margin-top: 0.15rem;
+}
+
+#airport-meta {
+  font-family: var(--font-en);
+  font-size: 0.75rem;
+  color: #78716c;
+}
+
+.filter-btn {
+  font-weight: 600;
+  font-size: 0.8rem;
+  border-radius: 10px !important;
+  padding: 0.45rem 0.6rem;
+  transition: all 0.2s ease;
+}
+.filter-btn.active,
+.filter-btn.btn-primary {
+  background: linear-gradient(135deg, #6d28d9, #7c3aed) !important;
+  border-color: transparent !important;
+  box-shadow: 0 4px 12px rgba(109, 40, 217, 0.35);
+}
+
+#search-input {
+  border-radius: 12px 0 0 12px;
+  border: 1.5px solid #c4b5fd;
+  font-size: 0.9rem;
+  padding: 0.6rem 1rem;
+  background: #fff;
+}
+#search-input:focus {
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2);
+}
+
+#btn-search {
+  border-radius: 0 12px 12px 0;
+  font-weight: 700;
+  background: linear-gradient(135deg, #f59e0b, #fbbf24);
   border: none;
-  border-radius: var(--card-radius);
-  background: linear-gradient(135deg, #fef9c3, #fef08a);
-  box-shadow: 0 4px 14px rgba(202, 138, 4, 0.15);
+  color: #422006;
+  padding: 0.6rem 1.1rem;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.35);
+}
+
+.quick-airports .btn {
+  font-family: var(--font-en);
+  font-size: 0.72rem;
+  font-weight: 600;
+  border-radius: 12px;
+  padding: 0.45rem 0.7rem;
+  line-height: 1.3;
+  border: 1.5px solid rgba(2, 106, 167, 0.25);
+  background: #fff;
+  color: #0c4a6e;
+  transition: all 0.18s ease;
+  box-shadow: var(--shadow-sm);
+}
+.quick-airports .btn:hover {
+  border-color: #0284c7;
+  background: #e0f2fe;
+  transform: translateY(-1px);
+}
+.quick-airports .btn.btn-primary {
+  background: linear-gradient(135deg, #026AA7, #0284c7);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(2, 106, 167, 0.35);
 }
 
 .raw-metar-box {
   background: #fff;
-  border: 1px solid #93c5fd;
-  border-radius: 12px;
-  padding: 0.75rem 1rem;
+  border: 1.5px solid #93c5fd;
+  border-radius: var(--card-radius-sm);
+  padding: 0.85rem 1rem;
 }
 
 .raw-text {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.85rem;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 500;
   white-space: pre-wrap;
   word-break: break-word;
   margin: 0;
   direction: ltr;
   text-align: left;
+  color: #1e3a5f;
+  line-height: 1.55;
+  letter-spacing: 0.01em;
+}
+
+.label-sm {
+  font-family: var(--font-en);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
 }
 
 .live-box {
-  background: #ecfdf5;
-  border: 1px solid #6ee7b7;
-  border-radius: 10px;
-  padding: 0.6rem 0.9rem;
+  background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+  border: 1.5px solid #6ee7b7;
+  border-radius: 12px;
+  padding: 0.7rem 1rem;
+  font-family: var(--font-en);
+  font-size: 0.85rem;
+  font-weight: 500;
 }
 
 .phenomena-box {
-  background: #eff6ff;
-  border: 1px solid #93c5fd;
-  border-radius: 10px;
-  padding: 0.6rem 0.9rem;
+  background: linear-gradient(135deg, #eff6ff, #dbeafe);
+  border: 1.5px solid #93c5fd;
+  border-radius: 12px;
+  padding: 0.7rem 1rem;
+  font-size: 0.9rem;
 }
+
+.flight-rule {
+  font-family: var(--font-en);
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 0.45rem 0.85rem;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+.flight-rule.vfr { background: linear-gradient(135deg, #16a34a, #22c55e); color: #fff; }
+.flight-rule.mvfr { background: linear-gradient(135deg, #2563eb, #3b82f6); color: #fff; }
+.flight-rule.ifr { background: linear-gradient(135deg, #dc2626, #ef4444); color: #fff; }
+.flight-rule.lifr { background: linear-gradient(135deg, #7c3aed, #8b5cf6); color: #fff; }
 
 .feature-card {
-  border: none;
-  border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
-  transition: transform 0.15s, box-shadow 0.15s;
+  border: 1px solid var(--border);
+  border-radius: var(--card-radius-sm);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s;
   cursor: pointer;
+  text-align: right !important;
 }
-
 .feature-card:hover,
 .feature-card:focus {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lg);
+  border-color: rgba(14, 165, 233, 0.4);
+  outline: none;
+}
+.feature-card .fw-bold {
+  font-family: var(--font-en);
+  font-weight: 700;
+  font-size: 0.88rem;
+  letter-spacing: -0.01em;
+}
+.feature-card .small {
+  font-size: 0.72rem;
+  color: var(--text-muted);
 }
 
 .feature-icon {
-  font-size: 1.4rem;
-  color: var(--header-bg);
+  font-size: 1.5rem;
+  color: var(--header-solid);
+  background: var(--accent-soft);
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .status-dot {
@@ -114,58 +352,84 @@ body {
   border-radius: 50%;
   background: #94a3b8;
   display: inline-block;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.25);
 }
-
-.status-dot.ok { background: #22c55e; }
-.status-dot.err { background: #ef4444; }
-.status-dot.loading { background: #f59e0b; animation: pulse 1s infinite; }
+.status-dot.ok {
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25);
+}
+.status-dot.err {
+  background: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.25);
+}
+.status-dot.loading {
+  background: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
+  animation: pulse 1s ease-in-out infinite;
+}
 
 @keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.85); }
 }
-
-.flight-rule {
-  font-size: 0.95rem;
-  padding: 0.4rem 0.75rem;
-}
-
-.flight-rule.vfr { background: #16a34a; color: #fff; }
-.flight-rule.mvfr { background: #2563eb; color: #fff; }
-.flight-rule.ifr { background: #dc2626; color: #fff; }
-.flight-rule.lifr { background: #7c3aed; color: #fff; }
 
 .info-tile {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 0.75rem;
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 0.9rem 1rem;
+  box-shadow: var(--shadow-sm);
 }
-
 .info-tile .label {
-  font-size: 0.7rem;
-  color: #64748b;
-  margin-bottom: 0.25rem;
+  font-family: var(--font-en);
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 0.3rem;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.05em;
+}
+.info-tile .fs-4,
+.info-tile .fs-3 {
+  font-family: var(--font-en);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #0c4a6e;
 }
 
 .decoded-box {
-  background: #0f172a;
+  background: linear-gradient(160deg, #0f172a 0%, #1e293b 100%);
   color: #e2e8f0;
-  border-radius: 12px;
-  padding: 1rem;
-  font-size: 0.85rem;
+  border-radius: 14px;
+  padding: 1.15rem 1.25rem;
+  font-family: var(--font-fa);
+  font-size: 0.88rem;
+  line-height: 1.75;
   white-space: pre-wrap;
   direction: rtl;
   text-align: right;
-  max-height: 320px;
+  max-height: 360px;
   overflow-y: auto;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 4px 16px rgba(0, 0, 0, 0.2);
+  border: 1px solid rgba(148, 163, 184, 0.15);
 }
 
-.quick-airports .btn {
-  font-size: 0.75rem;
-  border-radius: 999px;
+.table { font-size: 0.85rem; }
+.table thead th {
+  font-family: var(--font-en);
+  font-weight: 700;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom-width: 2px;
+}
+#wind-table tbody tr { cursor: pointer; transition: background 0.15s; }
+#wind-table tbody tr:hover { background: #e0f2fe; }
+#wind-table tbody tr.active {
+  background: linear-gradient(90deg, #bae6fd, #e0f2fe);
+  font-weight: 600;
 }
 
 .bottom-nav {
@@ -173,47 +437,95 @@ body {
   bottom: 0;
   left: 0;
   right: 0;
-  background: var(--header-bg);
+  background: linear-gradient(180deg, #0b4f8a, #026AA7);
   display: flex;
   justify-content: space-around;
-  padding: 0.35rem 0.25rem calc(0.35rem + env(safe-area-inset-bottom));
+  align-items: center;
+  padding: 0.4rem 0.2rem calc(0.4rem + env(safe-area-inset-bottom));
   z-index: 100;
-  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 -4px 24px rgba(2, 80, 140, 0.3);
 }
 
 .nav-item {
   background: transparent;
   border: none;
-  color: rgba(255, 255, 255, 0.7);
+  color: rgba(255, 255, 255, 0.65);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  font-size: 0.65rem;
-  padding: 0.35rem 0.4rem;
-  border-radius: 10px;
-  min-width: 48px;
+  gap: 3px;
+  font-family: var(--font-en);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  padding: 0.4rem 0.5rem;
+  border-radius: 12px;
+  min-width: 52px;
+  transition: all 0.2s ease;
 }
-
-.nav-item i { font-size: 1.15rem; }
-.nav-item.active,
-.nav-item:hover {
+.nav-item i { font-size: 1.2rem; line-height: 1; }
+.nav-item.active {
   color: #fff;
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+.nav-item:hover:not(.active) {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
 }
 
-.panel { animation: fadeIn 0.2s ease; }
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
+.panel { animation: fadeSlide 0.25s ease; }
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-#wind-table tbody tr { cursor: pointer; }
-#wind-table tbody tr:hover { background: #e0f2fe; }
-#wind-table tbody tr.active { background: #bae6fd; font-weight: 600; }
+.alert {
+  border-radius: 12px;
+  border: none;
+  font-size: 0.9rem;
+}
+.alert-info {
+  background: linear-gradient(135deg, #e0f2fe, #bae6fd);
+  color: #0c4a6e;
+}
+.alert-secondary {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.btn-back {
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+.btn-outline-secondary { border-color: #cbd5e1; }
+
+h5, h6 {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.decoded-box::-webkit-scrollbar { width: 6px; }
+.decoded-box::-webkit-scrollbar-track { background: transparent; }
+.decoded-box::-webkit-scrollbar-thumb {
+  background: #475569;
+  border-radius: 3px;
+}
 
 @media (max-width: 576px) {
-  .header-title { font-size: 0.9rem; }
-  .raw-text { font-size: 0.78rem; }
+  .header-title { font-size: 0.92rem; }
+  .raw-text { font-size: 0.75rem; }
+  .airport-card h4 { font-size: 1.25rem; }
+  .feature-icon { width: 36px; height: 36px; font-size: 1.25rem; }
+  .nav-item { min-width: 44px; padding: 0.35rem 0.3rem; font-size: 0.58rem; }
+  .nav-item i { font-size: 1.1rem; }
+  body { font-size: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
