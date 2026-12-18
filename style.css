@@ -1086,3 +1086,42 @@ html[data-theme="dark"] .raw-metar-box {
     animation: none !important;
   }
 }
+
+/* App install / brand */
+.app-store-card {
+  border: 1px solid rgba(14,165,233,0.25) !important;
+  background: linear-gradient(145deg, rgba(255,255,255,0.95), rgba(224,242,254,0.9)) !important;
+  box-shadow: 0 12px 40px rgba(2,106,167,0.12) !important;
+}
+.app-logo-shadow {
+  box-shadow: 0 12px 28px rgba(2,106,167,0.35);
+  border: 3px solid rgba(255,255,255,0.9);
+}
+.app-banner {
+  box-shadow: 0 8px 24px rgba(15,23,42,0.12);
+  border: 1px solid rgba(148,163,184,0.25);
+}
+#btn-install {
+  animation: installPulse 2s ease-in-out infinite;
+}
+@keyframes installPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(251,191,36,0.5); }
+  50% { box-shadow: 0 0 0 8px rgba(251,191,36,0); }
+}
+html[data-theme="dark"] .app-store-card {
+  background: linear-gradient(145deg, rgba(30,41,59,0.95), rgba(12,74,110,0.5)) !important;
+}
+
+/* Typography boost */
+body {
+  font-feature-settings: "ss01" on, "kern" on;
+  letter-spacing: -0.01em;
+}
+.header-title {
+  font-weight: 800 !important;
+  letter-spacing: -0.03em !important;
+}
+h5, h6, .card-title {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}

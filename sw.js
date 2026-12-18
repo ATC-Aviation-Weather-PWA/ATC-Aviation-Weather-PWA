@@ -1,5 +1,5 @@
 /* Service Worker — offline shell cache for ATC Aviation Weather PWA */
-const CACHE = "atc-weather-v6";
+const CACHE = "atc-weather-v7";
 const ASSETS = [
   "./",
   "./index.html",
@@ -8,6 +8,11 @@ const ASSETS = [
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png",
+  "./icon-180.png",
+  "./icon-maskable-192.png",
+  "./icon-maskable-512.png",
+  "./favicon.png",
+  "./brand-banner-sm.png"
 ];
 
 self.addEventListener("install", (event) => {
@@ -27,10 +32,11 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
 
-  // Network-first for API weather data
   if (
     url.hostname.includes("aviationweather.gov") ||
-    url.hostname.includes("open-meteo.com")
+    url.hostname.includes("open-meteo.com") ||
+    url.hostname.includes("rainviewer.com") ||
+    url.hostname.includes("simbrief.com")
   ) {
     event.respondWith(
       fetch(event.request)
@@ -40,7 +46,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Cache-first for app shell
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) return cached;
