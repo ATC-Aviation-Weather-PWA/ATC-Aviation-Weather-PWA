@@ -1,77 +1,70 @@
-/* ATC Aviation Weather PWA — independent client-side app
-   Data: AviationWeather.gov (METAR/TAF) + Open-Meteo (winds/cloud)
-   For informational use only. */
+/* ATC Aviation Weather PWA — full feature set (26 capabilities)
+   Data: AviationWeather.gov (via CORS proxy) + Open-Meteo
+   Informational only. */
 
 const AIRPORTS = {
-  OIIE: { icao: "OIIE", iata: "IKA", nameFa: "فرودگاه بین‌المللی امام خمینی", nameEn: "Tehran Imam Khomeini Intl", city: "تهران، ایران", fir: "OIIX", elev: 3305, lat: 35.4161, lon: 51.1522, type: "domestic" },
-  OIII: { icao: "OIII", iata: "THR", nameFa: "فرودگاه بین‌المللی مهرآباد", nameEn: "Tehran Mehrabad Intl", city: "تهران، ایران", fir: "OIIX", elev: 3962, lat: 35.6892, lon: 51.3134, type: "domestic" },
-  OIMM: { icao: "OIMM", iata: "MHD", nameFa: "فرودگاه بین‌المللی شهید هاشمی‌نژاد مشهد", nameEn: "Mashhad Shahid Hasheminejad Intl", city: "مشهد، ایران", fir: "OIIX", elev: 3263, lat: 36.2352, lon: 59.6410, type: "domestic" },
-  OISS: { icao: "OISS", iata: "SYZ", nameFa: "فرودگاه بین‌المللی شهید دستغیب شیراز", nameEn: "Shiraz Shahid Dastgheib Intl", city: "شیراز، ایران", fir: "OIIX", elev: 4920, lat: 29.5392, lon: 52.5898, type: "domestic" },
-  OIFM: { icao: "OIFM", iata: "IFN", nameFa: "فرودگاه بین‌المللی شهید بهشتی اصفهان", nameEn: "Isfahan Shahid Beheshti Intl", city: "اصفهان، ایران", fir: "OIIX", elev: 5059, lat: 32.7508, lon: 51.8613, type: "domestic" },
-  OITT: { icao: "OITT", iata: "TBZ", nameFa: "فرودگاه بین‌المللی شهید مدنی تبریز", nameEn: "Tabriz Shahid Madani Intl", city: "تبریز، ایران", fir: "OIIX", elev: 4459, lat: 38.1339, lon: 46.2350, type: "domestic" },
-  OIKB: { icao: "OIKB", iata: "BND", nameFa: "فرودگاه بین‌المللی بندرعباس", nameEn: "Bandar Abbas Intl", city: "بندرعباس، ایران", fir: "OIIX", elev: 22, lat: 27.2183, lon: 56.3778, type: "domestic" },
-  OIBK: { icao: "OIBK", iata: "KIH", nameFa: "فرودگاه بین‌المللی کیش", nameEn: "Kish Intl", city: "کیش، ایران", fir: "OIIX", elev: 101, lat: 26.5262, lon: 53.9802, type: "domestic" },
-  OIIP: { icao: "OIIP", iata: "PYK", nameFa: "فرودگاه پیام کرج", nameEn: "Payam Karaj", city: "کرج، ایران", fir: "OIIX", elev: 4170, lat: 35.7761, lon: 50.8267, type: "domestic" },
-  OIAA: { icao: "OIAA", iata: "AWZ", nameFa: "فرودگاه بین‌المللی اهواز", nameEn: "Ahvaz Intl", city: "اهواز، ایران", fir: "OIIX", elev: 66, lat: 31.3374, lon: 48.7620, type: "domestic" },
-  OIAW: { icao: "OIAW", iata: "AWZ", nameFa: "فرودگاه اهواز (OIAW)", nameEn: "Ahwaz", city: "اهواز، ایران", fir: "OIIX", elev: 66, lat: 31.3374, lon: 48.7620, type: "domestic" },
-  OMDB: { icao: "OMDB", iata: "DXB", nameFa: "فرودگاه بین‌المللی دبی", nameEn: "Dubai Intl", city: "دبی، امارات", fir: "OMAE", elev: 62, lat: 25.2528, lon: 55.3644, type: "foreign" },
-  OTHH: { icao: "OTHH", iata: "DOH", nameFa: "فرودگاه بین‌المللی حمد دوحه", nameEn: "Hamad Intl", city: "دوحه، قطر", fir: "OTBB", elev: 13, lat: 25.2731, lon: 51.6081, type: "foreign" },
-  LTFM: { icao: "LTFM", iata: "IST", nameFa: "فرودگاه استانبول", nameEn: "Istanbul Airport", city: "استانبول، ترکیه", fir: "LTBB", elev: 325, lat: 41.2753, lon: 28.7519, type: "foreign" },
-  EGLL: { icao: "EGLL", iata: "LHR", nameFa: "فرودگاه هیثرو لندن", nameEn: "London Heathrow", city: "لندن، بریتانیا", fir: "EGTT", elev: 83, lat: 51.4700, lon: -0.4543, type: "foreign" },
-  EDDF: { icao: "EDDF", iata: "FRA", nameFa: "فرودگاه فرانکفورت", nameEn: "Frankfurt Main", city: "فرانکفورت، آلمان", fir: "EDGG", elev: 364, lat: 50.0379, lon: 8.5622, type: "foreign" },
-  KJFK: { icao: "KJFK", iata: "JFK", nameFa: "فرودگاه جان اف کندی", nameEn: "John F Kennedy Intl", city: "نیویورک، آمریکا", fir: "KZNY", elev: 13, lat: 40.6398, lon: -73.7789, type: "foreign" },
-  RJTT: { icao: "RJTT", iata: "HND", nameFa: "فرودگاه هانه‌دا توکیو", nameEn: "Tokyo Haneda", city: "توکیو، ژاپن", fir: "RJJJ", elev: 21, lat: 35.5523, lon: 139.7798, type: "foreign" },
-  OEJN: { icao: "OEJN", iata: "JED", nameFa: "فرودگاه ملک عبدالعزیز جده", nameEn: "King Abdulaziz Intl", city: "جده، عربستان", fir: "OEJD", elev: 48, lat: 21.6796, lon: 39.1565, type: "foreign" },
-  OERK: { icao: "OERK", iata: "RUH", nameFa: "فرودگاه ملک خالد ریاض", nameEn: "King Khalid Intl", city: "ریاض، عربستان", fir: "OEJD", elev: 2049, lat: 24.9576, lon: 46.6988, type: "foreign" },
-  LLBG: { icao: "LLBG", iata: "TLV", nameFa: "فرودگاه بن گوریون", nameEn: "Ben Gurion", city: "تل‌آویو", fir: "LLLL", elev: 135, lat: 32.0114, lon: 34.8867, type: "foreign" },
+  OIIE:{icao:"OIIE",iata:"IKA",nameFa:"فرودگاه بین‌المللی امام خمینی",nameEn:"Tehran Imam Khomeini Intl",city:"تهران، ایران",fir:"OIIX",elev:3305,lat:35.4161,lon:51.1522,type:"domestic",rwy:29},
+  OIII:{icao:"OIII",iata:"THR",nameFa:"فرودگاه بین‌المللی مهرآباد",nameEn:"Tehran Mehrabad Intl",city:"تهران، ایران",fir:"OIIX",elev:3962,lat:35.6892,lon:51.3134,type:"domestic",rwy:29},
+  OIMM:{icao:"OIMM",iata:"MHD",nameFa:"فرودگاه بین‌المللی مشهد",nameEn:"Mashhad Intl",city:"مشهد، ایران",fir:"OIIX",elev:3263,lat:36.2352,lon:59.6410,type:"domestic",rwy:13},
+  OISS:{icao:"OISS",iata:"SYZ",nameFa:"فرودگاه بین‌المللی شیراز",nameEn:"Shiraz Intl",city:"شیراز، ایران",fir:"OIIX",elev:4920,lat:29.5392,lon:52.5898,type:"domestic",rwy:29},
+  OIFM:{icao:"OIFM",iata:"IFN",nameFa:"فرودگاه بین‌المللی اصفهان",nameEn:"Isfahan Intl",city:"اصفهان، ایران",fir:"OIIX",elev:5059,lat:32.7508,lon:51.8613,type:"domestic",rwy:26},
+  OITT:{icao:"OITT",iata:"TBZ",nameFa:"فرودگاه بین‌المللی تبریز",nameEn:"Tabriz Intl",city:"تبریز، ایران",fir:"OIIX",elev:4459,lat:38.1339,lon:46.2350,type:"domestic",rwy:12},
+  OIKB:{icao:"OIKB",iata:"BND",nameFa:"فرودگاه بندرعباس",nameEn:"Bandar Abbas Intl",city:"بندرعباس، ایران",fir:"OIIX",elev:22,lat:27.2183,lon:56.3778,type:"domestic",rwy:21},
+  OIBK:{icao:"OIBK",iata:"KIH",nameFa:"فرودگاه کیش",nameEn:"Kish Intl",city:"کیش، ایران",fir:"OIIX",elev:101,lat:26.5262,lon:53.9802,type:"domestic",rwy:27},
+  OIIP:{icao:"OIIP",iata:"PYK",nameFa:"فرودگاه پیام کرج",nameEn:"Payam Karaj",city:"کرج، ایران",fir:"OIIX",elev:4170,lat:35.7761,lon:50.8267,type:"domestic",rwy:30},
+  OIAA:{icao:"OIAA",iata:"AWZ",nameFa:"فرودگاه اهواز",nameEn:"Ahvaz Intl",city:"اهواز، ایران",fir:"OIIX",elev:66,lat:31.3374,lon:48.7620,type:"domestic",rwy:30},
+  OIAW:{icao:"OIAW",iata:"AWZ",nameFa:"فرودگاه اهواز (OIAW)",nameEn:"Ahwaz",city:"اهواز، ایران",fir:"OIIX",elev:66,lat:31.3374,lon:48.7620,type:"domestic",rwy:30},
+  OMDB:{icao:"OMDB",iata:"DXB",nameFa:"فرودگاه دبی",nameEn:"Dubai Intl",city:"دبی",fir:"OMAE",elev:62,lat:25.2528,lon:55.3644,type:"foreign",rwy:30},
+  OTHH:{icao:"OTHH",iata:"DOH",nameFa:"فرودگاه حمد",nameEn:"Hamad Intl",city:"دوحه",fir:"OTBB",elev:13,lat:25.2731,lon:51.6081,type:"foreign",rwy:16},
+  LTFM:{icao:"LTFM",iata:"IST",nameFa:"فرودگاه استانبول",nameEn:"Istanbul Airport",city:"استانبول",fir:"LTBB",elev:325,lat:41.2753,lon:28.7519,type:"foreign",rwy:34},
+  EGLL:{icao:"EGLL",iata:"LHR",nameFa:"هیثرو لندن",nameEn:"London Heathrow",city:"لندن",fir:"EGTT",elev:83,lat:51.47,lon:-0.4543,type:"foreign",rwy:27},
+  EDDF:{icao:"EDDF",iata:"FRA",nameFa:"فرانکفورت",nameEn:"Frankfurt Main",city:"فرانکفورت",fir:"EDGG",elev:364,lat:50.0379,lon:8.5622,type:"foreign",rwy:25},
+  KJFK:{icao:"KJFK",iata:"JFK",nameFa:"جان اف کندی",nameEn:"JFK Intl",city:"نیویورک",fir:"KZNY",elev:13,lat:40.6398,lon:-73.7789,type:"foreign",rwy:31},
+  RJTT:{icao:"RJTT",iata:"HND",nameFa:"هانه‌دا",nameEn:"Tokyo Haneda",city:"توکیو",fir:"RJJJ",elev:21,lat:35.5523,lon:139.7798,type:"foreign",rwy:34},
+  OEJN:{icao:"OEJN",iata:"JED",nameFa:"جده",nameEn:"King Abdulaziz",city:"جده",fir:"OEJD",elev:48,lat:21.6796,lon:39.1565,type:"foreign",rwy:34},
+  OERK:{icao:"OERK",iata:"RUH",nameFa:"ریاض",nameEn:"King Khalid",city:"ریاض",fir:"OEJD",elev:2049,lat:24.9576,lon:46.6988,type:"foreign",rwy:33},
 };
 
-const QUICK = ["OIIE", "OIII", "OIMM", "OISS", "OIFM", "OITT", "OIKB", "OIBK", "OMDB", "OTHH", "LTFM", "EGLL", "EDDF", "KJFK"];
-const BOARD_ICAOS = ["OIIE", "OIII", "OIMM", "OISS", "OIFM", "OITT", "OIKB", "OIBK"];
-const FL_LEVELS = [50, 90, 100, 140, 180, 240, 280, 300, 340, 370, 390, 450];
+const QUICK = ["OIIE","OIII","OIMM","OISS","OIFM","OITT","OIKB","OIBK","OIAA","OMDB","OTHH","LTFM","EGLL","KJFK"];
+const BOARD_ICAOS = ["OIIE","OIII","OIMM","OISS","OIFM","OITT","OIKB","OIBK","OIAA"];
+const FL_LEVELS = [50,90,100,140,180,240,280,300,340,370,390,450];
 
-const PRESSURE_LEVELS = {
-  50: 1000, 90: 925, 100: 900, 140: 850, 180: 800,
-  240: 400, 280: 300, 300: 300, 340: 250, 370: 200, 390: 200, 450: 150
+const I18N = {
+  fa: { search_title:"جستجو و انتخاب فرودگاه‌ها", domestic:"فرودگاه‌های داخلی", foreign:"فرودگاه‌های خارجی", all:"کلیه فرودگاه‌ها", live_status:"وضعیت لحظه‌ای", phenomena:"پدیده‌های جوی", notes:"یادداشت عملیاتی (محلی)" },
+  en: { search_title:"Search airports", domestic:"Domestic", foreign:"International", all:"Worldwide", live_status:"Live conditions", phenomena:"Weather phenomena", notes:"Local ops notes" }
 };
 
 let state = {
-  icao: "OIIE",
-  filter: "domestic",
-  metar: null,
-  taf: null,
-  winds: null,
-  cloud: null,
-  online: navigator.onLine,
+  icao: "OIIE", filter: "domestic", lang: "fa", theme: "light",
+  metar: null, taf: null, winds: null, cloud: null, trend: null,
+  fetchedAt: null, map: null, mapReady: false, boardCache: [],
+  notifyEnabled: false,
 };
 
-// ---------- Utils ----------
-function $(sel) { return document.querySelector(sel); }
-function $all(sel) { return [...document.querySelectorAll(sel)]; }
+const $ = s => document.querySelector(s);
+const $all = s => [...document.querySelectorAll(s)];
+const LS = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
+  set(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
+};
 
 function utcNow() {
-  const d = new Date();
-  return d.toISOString().replace("T", " ").slice(0, 19) + " UTC";
+  return new Date().toISOString().replace("T", " ").slice(0, 19) + " UTC";
 }
 
-function formatUtcShort(iso) {
-  if (!iso) return "—";
-  try {
-    const d = new Date(iso);
-    return d.toISOString().slice(11, 16) + "Z";
-  } catch { return iso; }
-}
-
-function flightRuleFromMetar(raw) {
-  if (!raw) return { code: "—", cls: "" };
-  const visMatch = raw.match(/\b(\d{4})\b/);
-  const vis = visMatch ? parseInt(visMatch[1], 10) : 9999;
-  const hasCavok = /CAVOK/.test(raw);
-  const ceilingMatch = raw.match(/\b(BKN|OVC)(\d{3})\b/g);
-  let ceiling = 999;
-  if (ceilingMatch) {
-    ceiling = Math.min(...ceilingMatch.map(m => parseInt(m.slice(3), 10)));
+function flightRuleFromMetar(raw, m) {
+  if (m && m.fltCat) {
+    const c = String(m.fltCat).toUpperCase();
+    const map = { VFR:"vfr", MVFR:"mvfr", IFR:"ifr", LIFR:"lifr" };
+    return { code: c, cls: map[c] || "" };
   }
+  if (!raw) return { code: "—", cls: "" };
+  const hasCavok = /CAVOK/.test(raw);
+  const visM = raw.match(/\b(\d{4})\b/);
+  const vis = visM ? parseInt(visM[1], 10) : 9999;
+  const ceilM = raw.match(/\b(BKN|OVC)(\d{3})\b/g);
+  let ceiling = 999;
+  if (ceilM) ceiling = Math.min(...ceilM.map(x => parseInt(x.slice(3), 10)));
   if (hasCavok || (vis >= 5000 && ceiling >= 30)) return { code: "VFR", cls: "vfr" };
   if (vis >= 3000 && ceiling >= 10) return { code: "MVFR", cls: "mvfr" };
   if (vis >= 1000 && ceiling >= 5) return { code: "IFR", cls: "ifr" };
@@ -79,393 +72,418 @@ function flightRuleFromMetar(raw) {
 }
 
 function windIntensity(kt) {
+  if (kt == null || isNaN(kt)) return "—";
   if (kt < 10) return "LIGHT";
   if (kt < 25) return "MODERATE";
   if (kt < 40) return "STRONG";
   return "SEVERE";
 }
 
-function flToFt(fl) { return fl * 100; }
+/* Density altitude (approx, ft) from elev ft, temp C, altim hPa */
+function densityAltitude(elevFt, tempC, qnh) {
+  if (tempC == null || elevFt == null) return null;
+  const pressAlt = elevFt + (1013.25 - (qnh || 1013.25)) * 30;
+  const isa = 15 - (elevFt / 1000) * 2;
+  const da = pressAlt + 120 * (tempC - isa);
+  return Math.round(da);
+}
 
-// Simple Persian METAR decode (basic)
+function crosswind(windDir, windSpd, rwy) {
+  if (windDir == null || windSpd == null || rwy == null) return null;
+  const rwyHdg = rwy * 10;
+  let ang = Math.abs(windDir - rwyHdg) % 360;
+  if (ang > 180) ang = 360 - ang;
+  const rad = ang * Math.PI / 180;
+  const xw = Math.round(windSpd * Math.sin(rad));
+  const hw = Math.round(windSpd * Math.cos(rad));
+  return { xw: Math.abs(xw), hw, ang };
+}
+
+function goNoGo(metar, raw) {
+  if (!metar && !raw) return { level: "UNK", label: "UNKNOWN", reason: "بدون داده" };
+  const rule = flightRuleFromMetar(raw, metar);
+  const wspd = metar?.wspd ?? 0;
+  const gust = metar?.wgst ?? 0;
+  const vis = typeof metar?.visib === "number" ? metar.visib : (parseInt(String(metar?.visib||"9999"),10)||9999);
+  const reasons = [];
+  if (rule.code === "LIFR") reasons.push("LIFR");
+  if (rule.code === "IFR") reasons.push("IFR");
+  if (wspd >= 35 || gust >= 45) reasons.push("باد شدید");
+  if (vis < 1.5 || (typeof vis === "number" && vis < 1500 && vis > 20)) reasons.push("دید کم");
+  if (/TS|SQ|FC|GR/.test(raw || "")) reasons.push("رعد/توفان");
+  if (reasons.length >= 2 || rule.code === "LIFR" || /TS|FC/.test(raw || ""))
+    return { level: "NOGO", label: "NO-GO", reason: reasons.join(" • ") || rule.code };
+  if (reasons.length === 1 || rule.code === "IFR" || rule.code === "MVFR" || wspd >= 25)
+    return { level: "CAUTION", label: "CAUTION", reason: reasons.join(" • ") || rule.code };
+  return { level: "GO", label: "GO", reason: rule.code + " • شرایط مناسب" };
+}
+
 function decodeMetarFa(raw, ap) {
-  if (!raw) return "گزارش METAR در دسترس نیست.";
-  const lines = [];
-  lines.push(`فرودگاه: ${ap.nameFa} (${ap.icao})`);
-  lines.push(`گزارش خام: ${raw}`);
-  lines.push("");
-
-  const timeM = raw.match(/\b(\d{2})(\d{2})(\d{2})Z\b/);
-  if (timeM) lines.push(`زمان مشاهده: روز ${timeM[1]} ساعت ${timeM[2]}:${timeM[3]} UTC`);
-
-  const windM = raw.match(/\b(\d{3}|VRB)(\d{2,3})(G(\d{2,3}))?KT\b/);
-  if (windM) {
-    const dir = windM[1] === "VRB" ? "متغیر" : `${windM[1]} درجه`;
-    let w = `باد: از سمت ${dir} با سرعت ${windM[2]} نات`;
-    if (windM[4]) w += ` (با وزش تا ${windM[4]} نات)`;
-    lines.push(w);
+  if (!raw) return "گزارش در دسترس نیست.";
+  const L = [];
+  L.push(`فرودگاه: ${ap.nameFa} (${ap.icao})`);
+  L.push(`خام: ${raw}`);
+  L.push("");
+  const t = raw.match(/\b(\d{2})(\d{2})(\d{2})Z\b/);
+  if (t) L.push(`زمان: روز ${t[1]} / ${t[2]}:${t[3]} UTC`);
+  const w = raw.match(/\b(\d{3}|VRB)(\d{2,3})(G(\d{2,3}))?KT\b/);
+  if (w) L.push(`باد: ${w[1]==="VRB"?"متغیر":w[1]+"°"} / ${w[2]}KT` + (w[4]?` G${w[4]}`:""));
+  if (/CAVOK/.test(raw)) L.push("CAVOK — دید و سقف عالی");
+  else {
+    const v = raw.match(/\b(\d{4})\b/);
+    if (v) L.push(`دید: ${+v[1]>=9999?"۱۰+ کیلومتر":v[1]+" متر"}`);
   }
-
-  if (/CAVOK/.test(raw)) {
-    lines.push("وضعیت: CAVOK — دید عالی، بدون ابر مهم زیر ۵۰۰۰ پا، بدون پدیده جوی");
-  } else {
-    const visM = raw.match(/\b(\d{4})\b/);
-    if (visM) {
-      const v = parseInt(visM[1], 10);
-      lines.push(`دید افقی: ${v >= 9999 ? "۱۰ کیلومتر یا بیشتر" : v + " متر"}`);
-    }
-  }
-
   const clouds = raw.match(/\b(FEW|SCT|BKN|OVC|NSC|NCD|VV)(\d{3})?(CB|TCU)?\b/g);
   if (clouds) {
-    const map = { FEW: "کم‌ابر", SCT: "پراکنده", BKN: "شکسته", OVC: "پوشیده", NSC: "بدون ابر مهم", NCD: "بدون ابر", VV: "دید عمودی" };
-    lines.push("ابرها: " + clouds.map(c => {
+    const map = {FEW:"کم",SCT:"پراکنده",BKN:"شکسته",OVC:"پوشیده",NSC:"بدون ابر مهم",NCD:"بدون ابر",VV:"دید عمودی"};
+    L.push("ابر: " + clouds.map(c => {
       const m = c.match(/(FEW|SCT|BKN|OVC|NSC|NCD|VV)(\d{3})?(CB|TCU)?/);
       if (!m) return c;
-      let s = map[m[1]] || m[1];
-      if (m[2]) s += ` در ارتفاع ${parseInt(m[2], 10) * 100} پا`;
-      if (m[3]) s += ` (${m[3]})`;
-      return s;
+      return (map[m[1]]||m[1]) + (m[2]?` ${+m[2]*100}ft`:"") + (m[3]?` ${m[3]}`:"");
     }).join("، "));
   }
-
-  const tempM = raw.match(/\b(M?\d{2})\/(M?\d{2})\b/);
-  if (tempM) {
-    const t = tempM[1].replace("M", "-");
-    const d = tempM[2].replace("M", "-");
-    lines.push(`دما / نقطه شبنم: ${t}°C / ${d}°C`);
-  }
-
-  const qnhM = raw.match(/\bQ(\d{4})\b/);
-  if (qnhM) lines.push(`فشار QNH: ${qnhM[1]} هکتوپاسکال`);
-
-  const aM = raw.match(/\bA(\d{4})\b/);
-  if (aM) lines.push(`فشار آلتمتر: ${aM[1].slice(0, 2)}.${aM[1].slice(2)} inHg`);
-
-  lines.push("");
-  lines.push("توجه: این تفسیر ساده و خودکار است. برای تصمیم عملیاتی از منابع رسمی استفاده کنید.");
-  return lines.join("\n");
+  const td = raw.match(/\b(M?\d{2})\/(M?\d{2})\b/);
+  if (td) L.push(`دما/شبنم: ${td[1].replace("M","-")}°C / ${td[2].replace("M","-")}°C`);
+  const q = raw.match(/\bQ(\d{4})\b/);
+  if (q) L.push(`QNH: ${q[1]} hPa`);
+  // TEMPO/BECMG hints if in TAF-like but for SPECI remarks
+  if (/RE|TEMPO|BECMG|FM/.test(raw)) L.push("توجه: گروه تغییر/پدیده اخیر در گزارش دیده می‌شود.");
+  L.push("");
+  L.push("تفسیر خودکار — تصمیم عملیاتی فقط از منبع رسمی.");
+  return L.join("\n");
 }
 
 function decodeTafFa(raw, ap) {
-  if (!raw) return "پیش‌بینی TAF در دسترس نیست.";
-  const lines = [];
-  lines.push(`پیش‌بینی فرودگاه: ${ap.nameFa} (${ap.icao})`);
-  lines.push(`متن خام TAF:`);
-  lines.push(raw);
-  lines.push("");
-  lines.push("تفسیر کامل دوره‌های تغییر (BECMG / TEMPO / FM) نیاز به تحلیل دقیق دارد.");
-  lines.push("برای استفاده عملیاتی به بولتن رسمی مراجعه کنید.");
-  return lines.join("\n");
+  if (!raw) return "TAF در دسترس نیست.";
+  const L = [`TAF ${ap.nameFa} (${ap.icao})`, raw, ""];
+  const parts = raw.split(/\s(?=FM\d|TEMPO|BECMG|PROB\d{2})/);
+  if (parts.length > 1) {
+    L.push("بخش‌ها:");
+    parts.forEach((p, i) => L.push(`${i + 1}) ${p.trim().slice(0, 120)}`));
+  }
+  L.push("", "TEMPO=موقت • BECMG=تدریجی • FM=از زمان مشخص", "مرجع رسمی را ملاک قرار دهید.");
+  return L.join("\n");
 }
 
-// ---------- API ----------
-// aviationweather.gov does not send CORS headers; use a public CORS proxy for browser fetches.
+/* ---------- API with CORS proxy + cache ---------- */
 const CORS_PROXIES = [
-  (u) => `https://proxy.cors.dev/${u}`,
-  (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+  u => `https://proxy.cors.dev/${u}`,
+  u => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
 ];
+const memCache = new Map();
 
-async function fetchJsonViaProxy(targetUrl) {
-  let lastErr = null;
+async function fetchJsonViaProxy(url, ttlMs = 60000) {
+  const hit = memCache.get(url);
+  if (hit && Date.now() - hit.t < ttlMs) return hit.d;
+  let last;
   for (const build of CORS_PROXIES) {
     try {
-      const r = await fetch(build(targetUrl), { cache: "no-store" });
+      const r = await fetch(build(url), { cache: "no-store" });
       if (!r.ok) throw new Error("HTTP " + r.status);
-      const data = await r.json();
-      return data;
-    } catch (e) {
-      lastErr = e;
-      console.warn("Proxy attempt failed", e);
-    }
+      const d = await r.json();
+      memCache.set(url, { t: Date.now(), d });
+      return d;
+    } catch (e) { last = e; }
   }
-  // Last resort: direct (works only if CORS ever becomes allowed)
   try {
-    const r = await fetch(targetUrl, { cache: "no-store" });
+    const r = await fetch(url, { cache: "no-store" });
     if (!r.ok) throw new Error("HTTP " + r.status);
-    return await r.json();
-  } catch (e) {
-    console.warn("Direct fetch failed", e);
-    throw lastErr || e;
-  }
+    const d = await r.json();
+    memCache.set(url, { t: Date.now(), d });
+    return d;
+  } catch (e) { throw last || e; }
 }
 
 async function fetchMetar(icao) {
-  const url = `https://aviationweather.gov/api/data/metar?ids=${encodeURIComponent(icao)}&format=json&taf=false`;
   try {
-    const data = await fetchJsonViaProxy(url);
-    if (Array.isArray(data) && data.length) return data[0];
-    return null;
-  } catch (e) {
-    console.warn("METAR fetch failed", e);
-    return null;
-  }
+    const d = await fetchJsonViaProxy(`https://aviationweather.gov/api/data/metar?ids=${encodeURIComponent(icao)}&format=json`);
+    return Array.isArray(d) && d[0] ? d[0] : null;
+  } catch { return null; }
 }
-
 async function fetchTaf(icao) {
-  const url = `https://aviationweather.gov/api/data/taf?ids=${encodeURIComponent(icao)}&format=json`;
   try {
-    const data = await fetchJsonViaProxy(url);
-    if (Array.isArray(data) && data.length) return data[0];
-    return null;
-  } catch (e) {
-    console.warn("TAF fetch failed", e);
-    return null;
-  }
+    const d = await fetchJsonViaProxy(`https://aviationweather.gov/api/data/taf?ids=${encodeURIComponent(icao)}&format=json`);
+    return Array.isArray(d) && d[0] ? d[0] : null;
+  } catch { return null; }
 }
-
+async function fetchSigmet() {
+  try {
+    const d = await fetchJsonViaProxy(`https://aviationweather.gov/api/data/airsigmet?format=json`, 120000);
+    return Array.isArray(d) ? d.slice(0, 30) : [];
+  } catch { return []; }
+}
+async function fetchPirep(lat, lon) {
+  try {
+    // bbox around point ~5 deg
+    const d = await fetchJsonViaProxy(
+      `https://aviationweather.gov/api/data/pirep?format=json&age=3&distance=150&lat=${lat}&lon=${lon}`,
+      120000
+    );
+    return Array.isArray(d) ? d.slice(0, 15) : [];
+  } catch { return []; }
+}
 async function fetchWinds(lat, lon) {
-  // Open-Meteo pressure levels
-  const levels = "1000,925,850,700,500,400,300,250,200,150";
   const url = `https://api.open-meteo.com/v1/gfs?latitude=${lat}&longitude=${lon}&hourly=temperature_1000hPa,temperature_925hPa,temperature_850hPa,temperature_700hPa,temperature_500hPa,temperature_400hPa,temperature_300hPa,temperature_250hPa,temperature_200hPa,temperature_150hPa,wind_speed_1000hPa,wind_speed_925hPa,wind_speed_850hPa,wind_speed_700hPa,wind_speed_500hPa,wind_speed_400hPa,wind_speed_300hPa,wind_speed_250hPa,wind_speed_200hPa,wind_speed_150hPa,wind_direction_1000hPa,wind_direction_925hPa,wind_direction_850hPa,wind_direction_700hPa,wind_direction_500hPa,wind_direction_400hPa,wind_direction_300hPa,wind_direction_250hPa,wind_direction_200hPa,wind_direction_150hPa&forecast_days=1&wind_speed_unit=kn`;
+  try { return await (await fetch(url)).json(); } catch { return null; }
+}
+async function fetchCloud(lat, lon) {
   try {
-    const r = await fetch(url);
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    return await r.json();
-  } catch (e) {
-    console.warn("Winds fetch failed", e);
-    return null;
-  }
+    return await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high`)).json();
+  } catch { return null; }
+}
+async function fetchTrend(lat, lon) {
+  try {
+    return await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,wind_speed_10m,visibility&forecast_days=1&wind_speed_unit=kn`)).json();
+  } catch { return null; }
 }
 
-async function fetchCloudApprox(lat, lon) {
-  // Use cloud cover + estimated top from Open-Meteo
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high&hourly=cloud_cover,temperature_2m&forecast_days=1`;
-  try {
-    const r = await fetch(url);
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    return await r.json();
-  } catch (e) {
-    console.warn("Cloud fetch failed", e);
-    return null;
-  }
+/* ---------- UI helpers ---------- */
+function applyTheme(theme) {
+  state.theme = theme;
+  document.documentElement.setAttribute("data-theme", theme);
+  LS.set("atc_theme", theme);
+  const icon = $("#btn-theme i");
+  if (icon) icon.className = theme === "dark" ? "bi bi-sun" : "bi bi-moon-stars";
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0f172a" : "#026AA7");
 }
 
-// ---------- UI ----------
+function applyLang(lang) {
+  state.lang = lang;
+  LS.set("atc_lang", lang);
+  $("#btn-lang").textContent = lang === "fa" ? "EN" : "FA";
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "fa" ? "rtl" : "ltr";
+  const dict = I18N[lang] || I18N.fa;
+  $all("[data-i18n]").forEach(el => {
+    const k = el.getAttribute("data-i18n");
+    if (dict[k]) el.textContent = dict[k];
+  });
+}
+
+function getFavs() { return LS.get("atc_favs", []); }
+function toggleFav(icao) {
+  let f = getFavs();
+  if (f.includes(icao)) f = f.filter(x => x !== icao);
+  else f.push(icao);
+  LS.set("atc_favs", f);
+  renderFavs();
+  renderQuickAirports();
+}
+function renderFavs() {
+  const row = $("#fav-row");
+  if (!row) return;
+  const f = getFavs();
+  row.innerHTML = f.length ? `<span class="small text-muted">★ </span>` + f.map(c =>
+    `<button type="button" class="btn btn-sm btn-outline-warning me-1 mb-1 fav-chip" data-icao="${c}">${c}</button>`
+  ).join("") : "";
+  row.querySelectorAll(".fav-chip").forEach(b => b.addEventListener("click", () => setAirport(b.dataset.icao)));
+  const star = $("#btn-fav i");
+  if (star) star.className = f.includes(state.icao) ? "bi bi-star-fill" : "bi bi-star";
+}
+
+function updateDataAge() {
+  const el = $("#data-age");
+  if (!el || !state.fetchedAt) { if (el) el.textContent = "—"; return; }
+  const min = Math.round((Date.now() - state.fetchedAt) / 60000);
+  el.textContent = min <= 0 ? "تازه" : `${min}د پیش`;
+  el.className = "badge data-age " + (min < 10 ? "age-fresh" : min < 30 ? "age-ok" : "age-stale");
+}
+
+function setGono(metar, raw) {
+  const g = goNoGo(metar, raw);
+  const badge = $("#gono-badge");
+  const det = $("#gono-detail");
+  badge.textContent = g.label;
+  badge.className = "gono-badge gono-" + g.level.toLowerCase();
+  det.textContent = g.reason;
+}
+
+function updateCrosswind(metar, ap) {
+  const rwy = parseInt($("#rwy-input").value, 10) || ap.rwy || 29;
+  const r = crosswind(metar?.wdir, metar?.wspd, rwy);
+  const el = $("#xwind-result");
+  if (!r) { el.textContent = "—"; return; }
+  el.textContent = `XW ${r.xw}KT • HW ${r.hw}KT • زاویه ${r.ang}°`;
+}
+
 function setAirport(icao) {
   icao = (icao || "").toUpperCase().trim();
   let ap = AIRPORTS[icao];
   if (!ap) {
-    // Unknown ICAO — still try to fetch weather
-    ap = {
-      icao, iata: "—", nameFa: icao, nameEn: icao, city: "—", fir: "—", elev: "—",
-      lat: 35.4, lon: 51.2, type: "all"
-    };
+    ap = { icao, iata: "—", nameFa: icao, nameEn: icao, city: "—", fir: "—", elev: 0, lat: 35.4, lon: 51.2, type: "all", rwy: 27 };
   }
   state.icao = icao;
-  localStorage.setItem("atc_icao", icao);
+  LS.set("atc_icao", icao);
+  history.replaceState(null, "", `?icao=${icao}`);
 
   $("#icao-display").textContent = ap.icao;
   $("#iata-display").textContent = ap.iata;
-  $("#type-display").textContent = ap.type === "domestic" ? "داخلی" : (ap.type === "foreign" ? "خارجی" : "—");
+  $("#type-display").textContent = ap.type === "domestic" ? "داخلی" : ap.type === "foreign" ? "خارجی" : "—";
   $("#type-display").className = "badge ms-1 " + (ap.type === "domestic" ? "bg-success" : "bg-info");
-  $("#airport-name").textContent = ap.nameFa;
-  $("#airport-meta").textContent = `${ap.nameEn} • ${ap.city} • FIR ${ap.fir} • Elev: ${ap.elev} FT`;
+  $("#airport-name").textContent = state.lang === "en" ? ap.nameEn : ap.nameFa;
+  $("#airport-meta").textContent = `${ap.nameEn} • ${ap.city} • FIR ${ap.fir} • Elev ${ap.elev} FT`;
   $("#airport-badge").textContent = `${ap.icao}${ap.iata !== "—" ? " (" + ap.iata + ")" : ""}`;
   $("#header-sub").textContent = utcNow().slice(11, 19) + " • " + new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  if (ap.rwy) $("#rwy-input").value = ap.rwy;
 
+  const notes = LS.get("atc_notes", {});
+  $("#local-notes").value = notes[icao] || "";
+
+  renderFavs();
   loadWeather(ap);
 }
 
 async function loadWeather(ap) {
-  $("#raw-metar").textContent = "در حال بارگذاری METAR...";
+  $("#raw-metar").textContent = "در حال بارگذاری...";
   $("#dot-metar").className = "status-dot loading";
   $("#dot-taf").className = "status-dot loading";
-  $("#phenomena-text").textContent = "—";
-  $("#flight-rule").textContent = "—";
-  $("#flight-rule").className = "flight-rule badge";
-  $("#metar-rule-badge").textContent = "—";
 
-  const [metar, taf, winds, cloud] = await Promise.all([
-    fetchMetar(ap.icao),
-    fetchTaf(ap.icao),
-    fetchWinds(ap.lat, ap.lon),
-    fetchCloudApprox(ap.lat, ap.lon),
+  const [metar, taf, winds, cloud, trend] = await Promise.all([
+    fetchMetar(ap.icao), fetchTaf(ap.icao), fetchWinds(ap.lat, ap.lon), fetchCloud(ap.lat, ap.lon), fetchTrend(ap.lat, ap.lon)
   ]);
 
-  state.metar = metar;
-  state.taf = taf;
-  state.winds = winds;
-  state.cloud = cloud;
+  state.metar = metar; state.taf = taf; state.winds = winds; state.cloud = cloud; state.trend = trend;
+  state.fetchedAt = Date.now();
+  updateDataAge();
 
-  // METAR
   if (metar) {
-    const raw = metar.rawOb || metar.raw_text || metar.raw || JSON.stringify(metar);
+    const raw = metar.rawOb || metar.raw_text || metar.raw || "";
     $("#raw-metar").textContent = raw;
     $("#panel-raw-metar").textContent = raw;
-    const rule = flightRuleFromMetar(raw);
+    const rule = flightRuleFromMetar(raw, metar);
     $("#flight-rule").textContent = rule.code;
     $("#flight-rule").className = "flight-rule badge " + rule.cls;
     $("#metar-rule-badge").textContent = rule.code;
-    $("#metar-rule-badge").className = "badge " + (rule.cls === "vfr" ? "bg-success" : rule.cls === "mvfr" ? "bg-primary" : rule.cls === "ifr" ? "bg-danger" : "bg-secondary");
+    $("#metar-rule-badge").className = "badge " + ({vfr:"bg-success",mvfr:"bg-primary",ifr:"bg-danger",lifr:"bg-secondary"}[rule.cls]||"bg-secondary");
     $("#m-station").textContent = `${ap.icao} • ${ap.fir}`;
-    $("#m-time").textContent = metar.obsTime || metar.reportTime || formatUtcShort(metar.receiptTime) || "—";
+    $("#m-time").textContent = metar.reportTime || metar.obsTime || "—";
     $("#m-rule").textContent = rule.code;
     $("#obs-time").textContent = "Obs: " + ($("#m-time").textContent);
     $("#metar-decoded").textContent = decodeMetarFa(raw, ap);
     $("#dot-metar").className = "status-dot ok";
-
-    // Live stats from metar fields if present
-    const wdir = metar.wdir ?? "—";
-    const wspd = metar.wspd ?? "—";
-    const temp = metar.temp ?? "—";
-    const dewp = metar.dewp ?? "—";
-    const altim = metar.altim ?? metar.qnh ?? "—";
-    const visib = metar.visib ?? "—";
     $("#live-stats").innerHTML = `
-      <span>Wind: ${wdir}° / ${wspd} KT</span>
-      <span>Temp/Dew: ${temp}°C / ${dewp}°C</span>
-      <span>QNH: ${altim}</span>
-      <span>Vis: ${visib}</span>`;
-
-    // Phenomena simple
-    if (/CAVOK|NSW/.test(raw) || !/\b(RA|SN|FG|BR|HZ|TS|DZ|SH)\b/.test(raw)) {
-      $("#phenomena-text").textContent = "بدون پدیده جوی خاص (NSW / No Significant Weather)";
-    } else {
-      $("#phenomena-text").textContent = "پدیده جوی در گزارش مشاهده می‌شود — جزئیات در تفسیر کامل";
-    }
+      <span>Wind: ${metar.wdir ?? "—"}° / ${metar.wspd ?? "—"} KT${metar.wgst ? " G"+metar.wgst : ""}</span>
+      <span>Temp/Dew: ${metar.temp ?? "—"}° / ${metar.dewp ?? "—"}°</span>
+      <span>QNH: ${metar.altim ?? "—"}</span>
+      <span>Vis: ${metar.visib ?? "—"}</span>`;
+    const da = densityAltitude(ap.elev, metar.temp, metar.altim);
+    $("#density-alt").textContent = da != null ? `Density Altitude: ${da.toLocaleString()} FT` : "Density Altitude: —";
+    $("#phenomena-text").textContent = /CAVOK|NSW/.test(raw) || !/\b(RA|SN|FG|BR|HZ|TS|DZ|SH|FZ)\b/.test(raw)
+      ? "بدون پدیده جوی خاص (NSW)" : "پدیده جوی در گزارش — جزئیات در تفسیر";
+    setGono(metar, raw);
+    updateCrosswind(metar, ap);
+    maybeNotify(rule, ap);
   } else {
-    $("#raw-metar").textContent = "دریافت METAR ناموفق بود. اتصال اینترنت یا محدودیت CORS را بررسی کنید.";
-    $("#panel-raw-metar").textContent = "—";
+    $("#raw-metar").textContent = "دریافت METAR ناموفق (CORS/شبکه).";
     $("#dot-metar").className = "status-dot err";
-    $("#metar-decoded").textContent = "داده‌ای دریافت نشد.";
+    setGono(null, null);
   }
 
-  // TAF
   if (taf) {
-    const raw = taf.rawTAF || taf.raw_text || taf.raw || JSON.stringify(taf);
+    const raw = taf.rawTAF || taf.raw_text || taf.raw || "";
     $("#panel-raw-taf").textContent = raw;
-    $("#t-valid").textContent = taf.validTimeFrom && taf.validTimeTo
-      ? `${taf.validTimeFrom} – ${taf.validTimeTo}`
-      : (taf.bulletinTime || "—");
+    $("#t-valid").textContent = taf.validTimeFrom && taf.validTimeTo ? `${taf.validTimeFrom} – ${taf.validTimeTo}` : "—";
     $("#t-issue").textContent = taf.issueTime || taf.bulletinTime || "—";
     $("#taf-decoded").textContent = decodeTafFa(raw, ap);
     $("#dot-taf").className = "status-dot ok";
   } else {
-    $("#panel-raw-taf").textContent = "دریافت TAF ناموفق بود.";
-    $("#taf-decoded").textContent = "داده‌ای دریافت نشد.";
+    $("#panel-raw-taf").textContent = "TAF ناموفق";
     $("#dot-taf").className = "status-dot err";
   }
 
   $("#sync-time").textContent = "Live Sync: " + new Date().toISOString().slice(11, 16) + " UTC";
-  $("#header-sub").textContent = utcNow().slice(11, 19) + " • " + new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-
   renderWinds(ap);
   renderCloud(ap);
 }
 
 function renderWinds(ap) {
-  const fl = parseInt($("#fl-input").value, 10) || 240;
+  const fl = parseInt($("#fl-input")?.value, 10) || 240;
   const tbody = $("#wind-table tbody");
+  if (!tbody) return;
   tbody.innerHTML = "";
-
-  if (!state.winds || !state.winds.hourly) {
+  const chart = $("#wind-chart");
+  if (!state.winds?.hourly) {
     $("#w-dir-speed").textContent = "—";
-    $("#w-temp").textContent = "—";
-    $("#w-intensity").textContent = "—";
-    $("#w-ms").textContent = "داده باد فوقانی در دسترس نیست";
+    if (chart) chart.innerHTML = "<div class='text-muted small p-2'>داده باد نیست</div>";
     return;
   }
-
-  const h = state.winds.hourly;
-  const idx = 0; // current hour approx
-  const levelMap = [
-    { hPa: 1000, fl: 50 },
-    { hPa: 925, fl: 90 },
-    { hPa: 850, fl: 140 },
-    { hPa: 700, fl: 180 },
-    { hPa: 500, fl: 180 },
-    { hPa: 400, fl: 240 },
-    { hPa: 300, fl: 300 },
-    { hPa: 250, fl: 340 },
-    { hPa: 200, fl: 390 },
-    { hPa: 150, fl: 450 },
+  const h = state.winds.hourly, idx = 0;
+  const levels = [
+    {hPa:1000,fl:50},{hPa:925,fl:90},{hPa:850,fl:140},{hPa:700,fl:180},
+    {hPa:500,fl:180},{hPa:400,fl:240},{hPa:300,fl:300},{hPa:250,fl:340},
+    {hPa:200,fl:390},{hPa:150,fl:450}
   ];
-
   let selected = null;
-  levelMap.forEach((lv) => {
-    const dirKey = `wind_direction_${lv.hPa}hPa`;
-    const spdKey = `wind_speed_${lv.hPa}hPa`;
-    const tmpKey = `temperature_${lv.hPa}hPa`;
-    const dir = h[dirKey] ? Math.round(h[dirKey][idx]) : "—";
-    const spd = h[spdKey] ? Math.round(h[spdKey][idx]) : "—";
-    const tmp = h[tmpKey] ? Math.round(h[tmpKey][idx]) : "—";
+  const bars = [];
+  levels.forEach(lv => {
+    const dir = h[`wind_direction_${lv.hPa}hPa`] ? Math.round(h[`wind_direction_${lv.hPa}hPa`][idx]) : "—";
+    const spd = h[`wind_speed_${lv.hPa}hPa`] ? Math.round(h[`wind_speed_${lv.hPa}hPa`][idx]) : "—";
+    const tmp = h[`temperature_${lv.hPa}hPa`] ? Math.round(h[`temperature_${lv.hPa}hPa`][idx]) : "—";
     const tr = document.createElement("tr");
-    tr.dataset.fl = lv.fl;
-    tr.innerHTML = `<td>FL${String(lv.fl).padStart(3, "0")} / ${lv.hPa} hPa</td><td>${dir}°</td><td>${spd} KT</td><td>${tmp}°C</td><td>${spd !== "—" ? "→" : ""}</td>`;
+    tr.innerHTML = `<td>FL${String(lv.fl).padStart(3,"0")}</td><td>${dir}°</td><td>${spd}</td><td>${tmp}°</td><td>${typeof dir==="number"?"→":""}</td>`;
     tr.addEventListener("click", () => {
       $all("#wind-table tbody tr").forEach(r => r.classList.remove("active"));
       tr.classList.add("active");
       $("#fl-input").value = lv.fl;
-      updateWindCard(dir, spd, tmp, lv.fl);
+      updateWindCard(dir, spd, tmp);
     });
     tbody.appendChild(tr);
-    if (Math.abs(lv.fl - fl) < 30 || (!selected && lv.fl >= fl)) {
-      selected = { dir, spd, tmp, fl: lv.fl, tr };
-    }
+    if (typeof spd === "number") bars.push({ fl: lv.fl, spd, dir, tmp });
+    if (!selected && Math.abs(lv.fl - fl) < 40) selected = { dir, spd, tmp, tr };
   });
-
-  if (selected) {
-    selected.tr.classList.add("active");
-    updateWindCard(selected.dir, selected.spd, selected.tmp, selected.fl);
+  if (selected) { selected.tr.classList.add("active"); updateWindCard(selected.dir, selected.spd, selected.tmp); }
+  // simple vertical bars
+  if (chart && bars.length) {
+    const max = Math.max(...bars.map(b => b.spd), 1);
+    chart.innerHTML = bars.map(b => {
+      const hgt = Math.max(8, (b.spd / max) * 100);
+      return `<div class="wbar" title="FL${b.fl} ${b.spd}KT ${b.dir}°"><div class="wbar-fill" style="height:${hgt}%"></div><span>FL${b.fl}</span></div>`;
+    }).join("");
   }
 }
 
-function updateWindCard(dir, spd, tmp, fl) {
+function updateWindCard(dir, spd, tmp) {
   $("#w-dir-speed").textContent = `${dir}° / ${spd} KT`;
-  const ms = typeof spd === "number" ? (spd * 0.5144).toFixed(1) : "—";
-  const kmh = typeof spd === "number" ? (spd * 1.852).toFixed(0) : "—";
-  $("#w-ms").textContent = typeof spd === "number" ? `معادل: ${ms} m/s • ${kmh} km/h` : "—";
+  $("#w-ms").textContent = typeof spd === "number" ? `${(spd*0.5144).toFixed(1)} m/s • ${(spd*1.852).toFixed(0)} km/h` : "—";
   $("#w-temp").textContent = `${tmp}°C`;
   $("#w-intensity").textContent = typeof spd === "number" ? windIntensity(spd) : "—";
 }
 
 function renderCloud(ap) {
-  if (!state.cloud || !state.cloud.current) {
-    $("#c-top").textContent = "—";
-    $("#c-top-ft").textContent = "—";
-    $("#c-thickness").textContent = "—";
-    $("#c-advice").textContent = "داده ابر در دسترس نیست.";
-    return;
+  if (!state.cloud?.current) {
+    $("#c-top").textContent = "—"; return;
   }
   const c = state.cloud.current;
-  const cover = c.cloud_cover ?? 0;
-  // Approximate: if high cloud, assume top around FL250-350; simple heuristic
   let topFl = 50;
   if (c.cloud_cover_high > 50) topFl = 350;
   else if (c.cloud_cover_mid > 50) topFl = 200;
   else if (c.cloud_cover_low > 50) topFl = 80;
-  else if (cover > 30) topFl = 150;
-  else topFl = 50;
-
-  const elev = typeof ap.elev === "number" ? ap.elev : 0;
-  const topFt = flToFt(topFl);
-  const thickness = Math.max(0, topFt - elev);
-
-  $("#c-top").textContent = `FL${String(topFl).padStart(3, "0")}`;
+  else if ((c.cloud_cover||0) > 30) topFl = 150;
+  const elev = ap.elev || 0;
+  const topFt = topFl * 100;
+  $("#c-top").textContent = `FL${String(topFl).padStart(3,"0")}`;
   $("#c-top-ft").textContent = `${topFt.toLocaleString()} FT MSL`;
-  $("#c-thickness").textContent = thickness.toLocaleString() + " FT";
-  const adviceFl = topFl + 20;
-  $("#c-advice").innerHTML = cover < 20
-    ? "پوشش ابر کم است. محدودیت خاصی برای پرواز روی ابر گزارش نشده."
-    : `جهت انجام پرواز در هوای آزاد و اجتناب از تلاطم ابرها، حداقل تراز پیشنهادی <strong>FL${adviceFl}</strong> یا بالاتر می‌باشد. (تخمینی بر اساس Open-Meteo)`;
+  $("#c-thickness").textContent = Math.max(0, topFt - elev).toLocaleString() + " FT";
+  $("#c-advice").innerHTML = (c.cloud_cover||0) < 20
+    ? "پوشش ابر کم."
+    : `پیشنهاد پرواز روی ابر: حداقل <strong>FL${topFl+20}</strong> (تخمینی Open-Meteo)`;
 }
 
 function renderQuickAirports() {
   const box = $("#quick-airports");
+  if (!box) return;
   box.innerHTML = "";
-  const list = QUICK.filter(c => {
+  QUICK.filter(c => {
     const a = AIRPORTS[c];
     if (state.filter === "all") return true;
     return a && a.type === state.filter;
-  });
-  list.forEach(code => {
+  }).forEach(code => {
     const a = AIRPORTS[code];
     if (!a) return;
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "btn btn-sm " + (code === state.icao ? "btn-primary" : "btn-outline-primary");
-    btn.innerHTML = `<strong>${a.icao}</strong> / ${a.iata}<br><span style="font-size:0.65rem">${a.nameFa.slice(0, 18)}</span>`;
+    btn.innerHTML = `<strong>${a.icao}</strong>/${a.iata}`;
     btn.addEventListener("click", () => setAirport(code));
     box.appendChild(btn);
   });
@@ -473,154 +491,265 @@ function renderQuickAirports() {
 
 async function loadBoard() {
   const tbody = $("#board-table tbody");
-  tbody.innerHTML = `<tr><td colspan="6" class="text-center">در حال بارگذاری...</td></tr>`;
+  tbody.innerHTML = `<tr><td colspan="7" class="text-center">بارگذاری...</td></tr>`;
   const rows = [];
+  const filter = $("#board-filter")?.value || "all";
+  state.boardCache = [];
   for (const icao of BOARD_ICAOS) {
     const ap = AIRPORTS[icao];
     const m = await fetchMetar(icao);
-    const raw = m ? (m.rawOb || m.raw_text || m.raw || "—") : "—";
-    const rule = flightRuleFromMetar(raw);
-    const wind = m ? `${m.wdir ?? "—"}/${m.wspd ?? "—"}` : "—";
-    const vis = m ? (m.visib ?? "—") : "—";
+    const raw = m ? (m.rawOb || m.raw_text || "") : "—";
+    const rule = flightRuleFromMetar(raw, m);
+    const g = goNoGo(m, raw);
+    const item = { icao, ap, m, raw, rule, g };
+    state.boardCache.push(item);
+    if (filter === "vfr" && rule.code !== "VFR") continue;
+    if (filter === "ifr" && !["IFR","LIFR"].includes(rule.code)) continue;
+    if (filter === "domestic" && ap.type !== "domestic") continue;
     rows.push(`<tr>
       <td><button class="btn btn-link btn-sm p-0" data-icao="${icao}">${icao}</button></td>
-      <td>${ap.nameFa.slice(0, 22)}</td>
-      <td class="small" style="direction:ltr;text-align:left;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${raw}</td>
-      <td><span class="badge ${rule.cls === "vfr" ? "bg-success" : rule.cls === "mvfr" ? "bg-primary" : rule.cls === "ifr" ? "bg-danger" : "bg-secondary"}">${rule.code}</span></td>
-      <td>${wind}</td>
-      <td>${vis}</td>
+      <td>${ap.nameFa.slice(0,18)}</td>
+      <td class="small" style="direction:ltr;text-align:left;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${raw}</td>
+      <td><span class="badge ${rule.cls==="vfr"?"bg-success":rule.cls==="mvfr"?"bg-primary":rule.cls==="ifr"?"bg-danger":"bg-secondary"}">${rule.code}</span></td>
+      <td>${m?`${m.wdir??"—"}/${m.wspd??"—"}`:"—"}</td>
+      <td>${m?.visib??"—"}</td>
+      <td><span class="badge gono-${g.level.toLowerCase()}">${g.label}</span></td>
     </tr>`);
   }
-  tbody.innerHTML = rows.join("");
-  tbody.querySelectorAll("[data-icao]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      setAirport(btn.dataset.icao);
-      showPanel("home");
-    });
-  });
+  tbody.innerHTML = rows.join("") || `<tr><td colspan="7">موردی نیست</td></tr>`;
+  tbody.querySelectorAll("[data-icao]").forEach(b => b.addEventListener("click", () => { setAirport(b.dataset.icao); showPanel("home"); }));
+}
+
+async function loadSigmet() {
+  $("#sigmet-list").textContent = "بارگذاری SIGMET...";
+  $("#pirep-list").textContent = "بارگذاری PIREP...";
+  const ap = AIRPORTS[state.icao] || { lat: 35.4, lon: 51.2 };
+  const [sigs, pireps] = await Promise.all([fetchSigmet(), fetchPirep(ap.lat, ap.lon)]);
+  $("#sigmet-list").innerHTML = sigs.length
+    ? sigs.slice(0, 12).map(s => {
+        const raw = s.rawAirSigmet || s.raw || s.hazard || JSON.stringify(s).slice(0, 180);
+        return `<div class="sig-item"><strong>${s.hazard || s.airsigmetType || "SIGMET"}</strong><pre class="raw-text small mb-0">${raw}</pre></div>`;
+      }).join("")
+    : "<div class='text-muted'>مورد فعالی دریافت نشد یا محدودیت شبکه</div>";
+  $("#pirep-list").innerHTML = pireps.length
+    ? pireps.slice(0, 10).map(p => `<div class="sig-item small"><pre class="raw-text mb-0">${p.rawOb || p.raw || JSON.stringify(p).slice(0,160)}</pre></div>`).join("")
+    : "<div class='text-muted'>PIREP در محدوده نیست / در دسترس نیست</div>";
+}
+
+function initMap(ap) {
+  const el = $("#map");
+  if (!el || typeof L === "undefined") return;
+  if (state.map) { state.map.remove(); state.map = null; }
+  state.map = L.map(el).setView([ap.lat, ap.lon], 7);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "© OpenStreetMap", maxZoom: 18
+  }).addTo(state.map);
+  L.marker([ap.lat, ap.lon]).addTo(state.map).bindPopup(`${ap.icao} ${ap.nameEn}`).openPopup();
+  setTimeout(() => state.map.invalidateSize(), 200);
+}
+
+async function runCompare() {
+  const a = ($("#cmp-a").value || "OIIE").toUpperCase();
+  const b = ($("#cmp-b").value || "OIII").toUpperCase();
+  const box = $("#compare-result");
+  box.innerHTML = "بارگذاری...";
+  const [ma, mb] = await Promise.all([fetchMetar(a), fetchMetar(b)]);
+  const card = (icao, m) => {
+    const raw = m ? (m.rawOb || "") : "—";
+    const rule = flightRuleFromMetar(raw, m);
+    const g = goNoGo(m, raw);
+    return `<div class="col-md-6"><div class="info-tile">
+      <div class="fw-bold">${icao}</div>
+      <div class="badge ${rule.cls==="vfr"?"bg-success":"bg-secondary"}">${rule.code}</div>
+      <span class="badge gono-${g.level.toLowerCase()}">${g.label}</span>
+      <pre class="raw-text small mt-2">${raw}</pre>
+      <div class="small">Wind ${m?.wdir??"—"}/${m?.wspd??"—"} • Vis ${m?.visib??"—"} • ${m?.temp??"—"}°C</div>
+    </div></div>`;
+  };
+  box.innerHTML = card(a, ma) + card(b, mb);
+}
+
+async function runRoute() {
+  const dep = ($("#route-dep").value || "OIII").toUpperCase();
+  const arr = ($("#route-arr").value || "OIMM").toUpperCase();
+  const box = $("#route-result");
+  box.innerHTML = "Briefing...";
+  const [md, ma] = await Promise.all([fetchMetar(dep), fetchMetar(arr)]);
+  const rd = flightRuleFromMetar(md?.rawOb, md);
+  const ra = flightRuleFromMetar(ma?.rawOb, ma);
+  box.innerHTML = `
+    <div class="row g-2">
+      <div class="col-md-6 info-tile"><strong>DEP ${dep}</strong> ${rd.code}<pre class="raw-text small">${md?.rawOb||"—"}</pre></div>
+      <div class="col-md-6 info-tile"><strong>ARR ${arr}</strong> ${ra.code}<pre class="raw-text small">${ma?.rawOb||"—"}</pre></div>
+    </div>
+    <p class="small mt-2 text-muted">برای باد مسیر از پنل WIND روی هر فرودگاه استفاده کنید. این brief جایگزین briefing رسمی نیست.</p>`;
+}
+
+function drawTrend() {
+  const c = $("#trend-canvas");
+  if (!c || !state.trend?.hourly) return;
+  const ctx = c.getContext("2d");
+  const W = c.width, H = c.height;
+  ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--card-bg") || "#fff";
+  ctx.fillRect(0, 0, W, H);
+  const temps = state.trend.hourly.temperature_2m?.slice(0, 24) || [];
+  const winds = state.trend.hourly.wind_speed_10m?.slice(0, 24) || [];
+  if (!temps.length) return;
+  const minT = Math.min(...temps), maxT = Math.max(...temps);
+  const maxW = Math.max(...winds, 1);
+  const pad = 30;
+  const x = i => pad + (i / (temps.length - 1)) * (W - pad * 2);
+  const yT = v => H - pad - ((v - minT) / (maxT - minT || 1)) * (H - pad * 2);
+  const yW = v => H - pad - (v / maxW) * (H - pad * 2) * 0.5;
+  ctx.strokeStyle = "#0ea5e9"; ctx.lineWidth = 2; ctx.beginPath();
+  temps.forEach((v, i) => i ? ctx.lineTo(x(i), yT(v)) : ctx.moveTo(x(i), yT(v)));
+  ctx.stroke();
+  ctx.strokeStyle = "#f59e0b"; ctx.beginPath();
+  winds.forEach((v, i) => i ? ctx.lineTo(x(i), yW(v)) : ctx.moveTo(x(i), yW(v)));
+  ctx.stroke();
+  ctx.fillStyle = "#64748b"; ctx.font = "12px Inter,sans-serif";
+  ctx.fillText("Temp °C", pad, 16);
+  ctx.fillStyle = "#f59e0b"; ctx.fillText("Wind KT", pad + 70, 16);
+}
+
+function buildPrint() {
+  const ap = AIRPORTS[state.icao] || { nameFa: state.icao, icao: state.icao };
+  const raw = state.metar?.rawOb || $("#raw-metar")?.textContent || "—";
+  const taf = state.taf?.rawTAF || $("#panel-raw-taf")?.textContent || "—";
+  const g = goNoGo(state.metar, raw);
+  $("#print-area").innerHTML = `
+    <h3>ATC Weather Brief — ${ap.icao}</h3>
+    <p>${ap.nameFa} • ${utcNow()}</p>
+    <p><strong>${g.label}</strong> — ${g.reason}</p>
+    <h5>METAR</h5><pre class="raw-text">${raw}</pre>
+    <h5>TAF</h5><pre class="raw-text">${taf}</pre>
+    <p class="small">Informational only. Not for operational decision without official sources.</p>`;
 }
 
 function showPanel(name) {
   $all(".panel").forEach(p => p.classList.add("d-none"));
   $all(".nav-item").forEach(n => n.classList.remove("active"));
+  const search = document.querySelector(".search-card");
+  const gono = $("#gono-strip");
 
   if (name === "home" || !name) {
-    $("#airport-summary").classList.remove("d-none");
-    $("#feature-cards").classList.remove("d-none");
-    $("#search-card")?.classList.remove("d-none");
-    document.querySelector('.search-card')?.classList.remove("d-none");
+    $("#airport-summary")?.classList.remove("d-none");
+    $("#feature-cards")?.classList.remove("d-none");
+    search?.classList.remove("d-none");
+    gono?.classList.remove("d-none");
     $all(".nav-item").find(n => n.dataset.panel === "home")?.classList.add("active");
     return;
   }
 
-  document.querySelector('.search-card')?.classList.add("d-none");
-  $("#airport-summary").classList.add("d-none");
-  $("#feature-cards").classList.add("d-none");
-
+  search?.classList.add("d-none");
+  gono?.classList.add("d-none");
+  $("#airport-summary")?.classList.add("d-none");
+  $("#feature-cards")?.classList.add("d-none");
   const panel = $(`#panel-${name}`);
   if (panel) panel.classList.remove("d-none");
   $all(".nav-item").find(n => n.dataset.panel === name)?.classList.add("active");
 
+  const ap = AIRPORTS[state.icao] || { lat: 35.4, lon: 51.2, elev: 0, icao: state.icao, nameEn: state.icao };
   if (name === "board") loadBoard();
-  if (name === "wind") renderWinds(AIRPORTS[state.icao] || { elev: 0, lat: 35.4, lon: 51.2 });
-  if (name === "cloud") renderCloud(AIRPORTS[state.icao] || { elev: 0 });
+  if (name === "wind") renderWinds(ap);
+  if (name === "cloud") renderCloud(ap);
+  if (name === "sigmet") loadSigmet();
+  if (name === "map") initMap(ap);
+  if (name === "trend") drawTrend();
+  if (name === "print") buildPrint();
+}
+
+function maybeNotify(rule, ap) {
+  if (!state.notifyEnabled || !("Notification" in window)) return;
+  if (Notification.permission !== "granted") return;
+  if (["IFR", "LIFR"].includes(rule.code)) {
+    new Notification(`ATC Weather ${ap.icao}`, { body: `${rule.code} — شرایط کاهش‌یافته`, icon: "./icon-192.png" });
+  }
 }
 
 function initFlButtons() {
   const box = $("#fl-buttons");
+  if (!box) return;
   box.innerHTML = "";
   FL_LEVELS.forEach(fl => {
     const b = document.createElement("button");
-    b.type = "button";
-    b.className = "btn btn-sm btn-outline-secondary";
-    b.textContent = `FL${String(fl).padStart(3, "0")}`;
-    b.addEventListener("click", () => {
-      $("#fl-input").value = fl;
-      renderWinds(AIRPORTS[state.icao] || { lat: 35.4, lon: 51.2 });
-    });
+    b.type = "button"; b.className = "btn btn-sm btn-outline-secondary";
+    b.textContent = `FL${String(fl).padStart(3,"0")}`;
+    b.addEventListener("click", () => { $("#fl-input").value = fl; renderWinds(AIRPORTS[state.icao]||{lat:35.4,lon:51.2}); });
     box.appendChild(b);
   });
 }
 
-// ---------- Events ----------
 function bindEvents() {
-  $("#btn-search").addEventListener("click", () => {
+  $("#btn-search")?.addEventListener("click", () => {
     const q = $("#search-input").value.trim().toUpperCase();
     if (!q) return;
-    // match ICAO or name
-    let found = Object.values(AIRPORTS).find(a =>
-      a.icao === q || a.iata === q || a.nameFa.includes(q) || a.nameEn.toUpperCase().includes(q)
-    );
+    const found = Object.values(AIRPORTS).find(a => a.icao === q || a.iata === q || a.nameFa.includes(q) || a.nameEn.toUpperCase().includes(q));
     if (found) setAirport(found.icao);
     else if (/^[A-Z]{4}$/.test(q)) setAirport(q);
-    else alert("فرودگاه یافت نشد. کد ICAO چهار حرفی وارد کنید.");
+    else alert("فرودگاه یافت نشد");
   });
-
-  $("#search-input").addEventListener("keydown", (e) => {
-    if (e.key === "Enter") $("#btn-search").click();
+  $("#search-input")?.addEventListener("keydown", e => { if (e.key === "Enter") $("#btn-search").click(); });
+  $all(".filter-btn").forEach(btn => btn.addEventListener("click", () => {
+    $all(".filter-btn").forEach(b => { b.classList.remove("active","btn-primary"); b.classList.add("btn-outline-primary"); });
+    btn.classList.add("active","btn-primary"); btn.classList.remove("btn-outline-primary");
+    state.filter = btn.dataset.filter; renderQuickAirports();
+  }));
+  $("#btn-refresh")?.addEventListener("click", () => setAirport(state.icao));
+  $("#btn-theme")?.addEventListener("click", () => applyTheme(state.theme === "dark" ? "light" : "dark"));
+  $("#btn-lang")?.addEventListener("click", () => applyLang(state.lang === "fa" ? "en" : "fa"));
+  $("#btn-fav")?.addEventListener("click", () => toggleFav(state.icao));
+  $("#btn-share")?.addEventListener("click", async () => {
+    const url = location.origin + location.pathname + `?icao=${state.icao}`;
+    try {
+      if (navigator.share) await navigator.share({ title: "ATC Weather", url });
+      else { await navigator.clipboard.writeText(url); alert("لینک کپی شد:\n" + url); }
+    } catch {}
   });
-
-  $all(".filter-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      $all(".filter-btn").forEach(b => {
-        b.classList.remove("active", "btn-primary");
-        b.classList.add("btn-outline-primary");
-      });
-      btn.classList.add("active", "btn-primary");
-      btn.classList.remove("btn-outline-primary");
-      state.filter = btn.dataset.filter;
-      renderQuickAirports();
-    });
+  $("#local-notes")?.addEventListener("change", () => {
+    const notes = LS.get("atc_notes", {});
+    notes[state.icao] = $("#local-notes").value;
+    LS.set("atc_notes", notes);
   });
+  $("#rwy-input")?.addEventListener("input", () => updateCrosswind(state.metar, AIRPORTS[state.icao]||{}));
+  $all(".feature-card").forEach(c => c.addEventListener("click", () => showPanel(c.dataset.panel)));
+  $all(".nav-item").forEach(n => n.addEventListener("click", () => showPanel(n.dataset.panel === "home" ? "home" : n.dataset.panel)));
+  $all(".btn-back").forEach(b => b.addEventListener("click", () => showPanel("home")));
+  $("#btn-fl-search")?.addEventListener("click", () => renderWinds(AIRPORTS[state.icao]||{lat:35.4,lon:51.2}));
+  $("#link-decoded")?.addEventListener("click", e => { e.preventDefault(); showPanel("metar"); });
+  $("#btn-compare")?.addEventListener("click", runCompare);
+  $("#btn-route")?.addEventListener("click", runRoute);
+  $("#board-filter")?.addEventListener("change", loadBoard);
+  $("#btn-print")?.addEventListener("click", () => { buildPrint(); window.print(); });
 
-  $("#btn-refresh").addEventListener("click", () => setAirport(state.icao));
-
-  $all(".feature-card").forEach(card => {
-    card.addEventListener("click", () => showPanel(card.dataset.panel));
-  });
-
-  $all(".nav-item").forEach(item => {
-    item.addEventListener("click", () => {
-      const p = item.dataset.panel;
-      showPanel(p === "home" ? "home" : p);
-    });
-  });
-
-  $all(".btn-back").forEach(btn => {
-    btn.addEventListener("click", () => showPanel("home"));
-  });
-
-  $("#btn-fl-search").addEventListener("click", () => {
-    renderWinds(AIRPORTS[state.icao] || { lat: 35.4, lon: 51.2 });
-  });
-
-  $("#link-decoded").addEventListener("click", (e) => {
-    e.preventDefault();
-    showPanel("metar");
-  });
-
-  window.addEventListener("online", () => { state.online = true; });
-  window.addEventListener("offline", () => { state.online = false; });
-}
-
-// ---------- PWA ----------
-function registerSW() {
-  if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("./sw.js").catch(err => console.warn("SW register failed", err));
+  // Optional notifications
+  if ("Notification" in window && Notification.permission === "default") {
+    // soft: user can enable later; request once after interaction
+    document.body.addEventListener("click", function once() {
+      Notification.requestPermission().then(p => { state.notifyEnabled = p === "granted"; });
+      document.body.removeEventListener("click", once);
+    }, { once: true });
+  } else if ("Notification" in window && Notification.permission === "granted") {
+    state.notifyEnabled = true;
   }
 }
 
-// ---------- Boot ----------
+function registerSW() {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+  applyTheme(LS.get("atc_theme", "light"));
+  applyLang(LS.get("atc_lang", "fa"));
   bindEvents();
   initFlButtons();
   renderQuickAirports();
-  const saved = localStorage.getItem("atc_icao") || "OIIE";
-  setAirport(saved);
+  renderFavs();
+  const params = new URLSearchParams(location.search);
+  const start = params.get("icao") || LS.get("atc_icao", "OIIE");
+  setAirport(typeof start === "string" ? start : "OIIE");
   registerSW();
-
-  // Auto refresh every 5 min
-  setInterval(() => {
-    if (document.visibilityState === "visible") setAirport(state.icao);
-  }, 5 * 60 * 1000);
+  setInterval(() => { updateDataAge(); if (document.visibilityState === "visible") setAirport(state.icao); }, 5 * 60 * 1000);
 });
