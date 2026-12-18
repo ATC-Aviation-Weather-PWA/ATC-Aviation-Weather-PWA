@@ -1,5 +1,4 @@
-/* Service Worker — offline shell cache for ATC Aviation Weather PWA */
-const CACHE = "atc-weather-v7";
+const CACHE = "atc-weather-v8";
 const ASSETS = [
   "./",
   "./index.html",
@@ -8,51 +7,33 @@ const ASSETS = [
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png",
-  "./icon-180.png",
-  "./icon-maskable-192.png",
-  "./icon-maskable-512.png",
-  "./favicon.png",
-  "./brand-banner-sm.png"
+  "./favicon.png"
 ];
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener("fetch", (event) => {
-  const url = new URL(event.request.url);
-
-  if (
-    url.hostname.includes("aviationweather.gov") ||
-    url.hostname.includes("open-meteo.com") ||
-    url.hostname.includes("rainviewer.com") ||
-    url.hostname.includes("simbrief.com")
-  ) {
-    event.respondWith(
-      fetch(event.request)
-        .then((res) => res)
-        .catch(() => caches.match(event.request))
-    );
+self.addEventListener("fetch", (e) => {
+  const url = new URL(e.request.url);
+  if (/aviationweather\.gov|open-meteo\.com|rainviewer\.com|simbrief\.com|googleapis|gstatic|jsdelivr|unpkg/.test(url.hostname)) {
+    e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
     return;
   }
-
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
+  e.respondWith(
+    caches.match(e.request).then((cached) => {
       if (cached) return cached;
-      return fetch(event.request).then((res) => {
-        if (event.request.method === "GET" && res.ok && url.origin === self.location.origin) {
+      return fetch(e.request).then((res) => {
+        if (e.request.method === "GET" && res.ok && url.origin === self.location.origin) {
           const clone = res.clone();
-          caches.open(CACHE).then((c) => c.put(event.request, clone));
+          caches.open(CACHE).then((c) => c.put(e.request, clone));
         }
         return res;
       }).catch(() => caches.match("./index.html"));

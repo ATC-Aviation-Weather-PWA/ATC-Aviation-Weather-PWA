@@ -2,40 +2,25 @@
   "id": "./",
   "name": "ATC Aviation Weather",
   "short_name": "ATC Weather",
-  "description": "سامانه حرفه‌ای هواشناسی مراقبت پرواز — METAR، TAF، FPL، Board، SimBrief",
+  "description": "هواشناسی مراقبت پرواز — METAR، TAF، FPL، Board",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui", "browser"],
   "orientation": "any",
   "dir": "rtl",
   "lang": "fa",
   "background_color": "#0B4F8A",
   "theme_color": "#026AA7",
-  "categories": ["weather", "navigation", "utilities", "productivity"],
-  "prefer_related_applications": false,
+  "categories": ["weather", "navigation", "utilities"],
   "icons": [
     { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "./icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "./icon-180.png", "sizes": "180x180", "type": "image/png", "purpose": "any" },
-    { "src": "./icon-1024.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any" }
-  ],
-  "screenshots": [
-    {
-      "src": "./brand-banner.png",
-      "sizes": "1280x720",
-      "type": "image/png",
-      "form_factor": "wide",
-      "label": "ATC Aviation Weather"
-    }
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "METAR", "short_name": "METAR", "url": "./index.html?panel=metar", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] },
-    { "name": "TAF", "short_name": "TAF", "url": "./index.html?panel=taf", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] },
-    { "name": "FPL", "short_name": "FPL", "url": "./index.html?panel=fpl", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] },
-    { "name": "BOARD", "short_name": "BOARD", "url": "./index.html?panel=board", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] }
-  ],
-  "related_applications": []
+    { "name": "METAR", "url": "./index.html?panel=metar", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] },
+    { "name": "FPL", "url": "./index.html?panel=fpl", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] },
+    { "name": "BOARD", "url": "./index.html?panel=board", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] }
+  ]
 }

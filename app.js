@@ -1490,6 +1490,13 @@ function setupPwaInstall() {
   }
   $("#btn-install")?.addEventListener("click", triggerInstall);
   $("#btn-install-main")?.addEventListener("click", triggerInstall);
+  $("#btn-share-app")?.addEventListener("click", async () => {
+    const url = location.href.split("#")[0];
+    try {
+      if (navigator.share) await navigator.share({ title: "ATC Weather", url });
+      else { await navigator.clipboard.writeText(url); alert("لینک اپ کپی شد"); }
+    } catch {}
+  });
 
   // deep link panel from query
   const panel = new URLSearchParams(location.search).get("panel");
