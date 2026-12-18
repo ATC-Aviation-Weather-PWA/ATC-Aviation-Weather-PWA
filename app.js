@@ -1457,54 +1457,9 @@ function registerSW() {
 
 
 
-/* ---------- PWA Install ---------- */
-let deferredInstallPrompt = null;
 
-function setupPwaInstall() {
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault();
-    deferredInstallPrompt = e;
-    $("#btn-install")?.classList.remove("d-none");
-    $("#btn-install-main")?.classList.remove("d-none");
-  });
-  window.addEventListener("appinstalled", () => {
-    deferredInstallPrompt = null;
-    $("#btn-install")?.classList.add("d-none");
-    showSpeciToast?.("✓ اپ ATC Weather نصب شد");
-  });
-  async function triggerInstall() {
-    if (deferredInstallPrompt) {
-      deferredInstallPrompt.prompt();
-      const choice = await deferredInstallPrompt.userChoice;
-      deferredInstallPrompt = null;
-      if (choice.outcome === "accepted") $("#btn-install")?.classList.add("d-none");
-      return;
-    }
-    // iOS / unsupported: scroll to guide
-    const el = document.getElementById("app-download");
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-    alert(isIOS
-      ? "در Safari: دکمه Share → Add to Home Screen"
-      : "از منوی مرورگر گزینه Install app / Add to Home screen را بزنید");
-  }
-  $("#btn-install")?.addEventListener("click", triggerInstall);
-  $("#btn-install-main")?.addEventListener("click", triggerInstall);
-  $("#btn-share-app")?.addEventListener("click", async () => {
-    const url = location.href.split("#")[0];
-    try {
-      if (navigator.share) await navigator.share({ title: "ATC Weather", url });
-      else { await navigator.clipboard.writeText(url); alert("لینک اپ کپی شد"); }
-    } catch {}
-  });
-
-  // deep link panel from query
-  const panel = new URLSearchParams(location.search).get("panel");
-  if (panel) setTimeout(() => showPanel(panel), 600);
-}
 
 document.addEventListener("DOMContentLoaded", () => {
-  setupPwaInstall();
   applyTheme(LS.get("atc_theme", "light"));
   applyLang(LS.get("atc_lang", "fa"));
   bindEvents();

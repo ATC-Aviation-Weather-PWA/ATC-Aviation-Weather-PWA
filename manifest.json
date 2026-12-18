@@ -1,26 +1,13 @@
 {
-  "id": "./",
   "name": "ATC Aviation Weather",
   "short_name": "ATC Weather",
-  "description": "هواشناسی مراقبت پرواز — METAR، TAF، FPL، Board",
   "start_url": "./index.html",
-  "scope": "./",
-  "display": "standalone",
-  "orientation": "any",
-  "dir": "rtl",
-  "lang": "fa",
-  "background_color": "#0B4F8A",
+  "display": "browser",
+  "background_color": "#e8f4fc",
   "theme_color": "#026AA7",
-  "categories": ["weather", "navigation", "utilities"],
+  "lang": "fa",
+  "dir": "rtl",
   "icons": [
-    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "./icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ],
-  "shortcuts": [
-    { "name": "METAR", "url": "./index.html?panel=metar", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] },
-    { "name": "FPL", "url": "./index.html?panel=fpl", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] },
-    { "name": "BOARD", "url": "./index.html?panel=board", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] }
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }
   ]
 }
